@@ -58,6 +58,7 @@ Mỗi lần chỉ load **đúng một** skill trong `.claude/skills/` ứng vớ
 2. Không để `license` là `TODO`, `UNKNOWN` hoặc rỗng. Nếu chưa biết giấy phép, ghi rõ với người dùng và dừng việc đó; không đoán.
 3. Số liệu, trích dẫn, ngày tháng phải có `source_id`. Chưa có nguồn thì ghi `[CẦN NGUỒN]` trong kịch bản và không dùng đến khi có nguồn.
 4. Tư liệu có bạo lực hoặc người chưa đồng ý: `needs_censor: true` và phải có `censor_boxes` không rỗng. Pipeline từ chối nếu thiếu.
+5. **Asset 3D (`blender_kit/`) chỉ dùng giấy phép thương mại.** Chi tiết và danh sách cấm: `blender_kit/ASSET_POLICY.md`. Gặp `NonCommercial` (`CC BY-NC`, `NC`) thì không tải, báo chủ kênh ngay. Đã tải nhầm thì xóa và ghi vào `blender_kit/NONCOMMERCIAL_BLOCKLIST.md`. Đọc blocklist trước mỗi lần tải asset.
 
 ## 6. Kiểm tra trước khi commit
 

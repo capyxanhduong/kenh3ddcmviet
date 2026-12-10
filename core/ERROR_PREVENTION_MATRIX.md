@@ -180,3 +180,15 @@ python pipeline/master_assemble.py --video episodes/ep01/05_master/smoke_video.m
 - [ ] Không lỗi bộ nhớ trong log.
 
 Không đạt mục nào thì sửa và chạy lại. Chưa đạt thì không render full.
+
+---
+
+## 7. Bản quyền asset 3D
+
+Chi tiết đầy đủ: `blender_kit/ASSET_POLICY.md`. Danh sách đã né: `blender_kit/NONCOMMERCIAL_BLOCKLIST.md`.
+
+| Lỗi | Phòng tránh | Cách kiểm tra |
+| --- | --- | --- |
+| Asset `NonCommercial` đưa vào video thương mại, kênh bị khiếu nại hoặc gỡ | Chỉ dùng CC0 (Poly Haven), Mixamo, CC BY (Sketchfab cho phép thương mại). Gặp `NC` thì không tải | Đối chiếu `license` trong `sources.json` và trang nguồn trước khi tải |
+| Tải nhầm rồi vẫn dùng | Xóa file ngay, ghi vào blocklist, báo chủ kênh | `blender_kit/` không còn file nào có tên hoặc ID trong blocklist |
+| Thiếu ghi công CC BY khi đăng | Mỗi asset CC BY có một dòng trong `blender_kit/CREDITS.md`; copy vào mô tả YouTube cuối tập | So số dòng CC BY đang dùng trong tập với `CREDITS.md` |
