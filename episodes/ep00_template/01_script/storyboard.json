@@ -41,12 +41,58 @@
     {
       "id": "s002",
       "act": "hook",
-      "type": "ARCHIVAL",
-      "duration_sec": 4.0,
+      "type": "3D",
+      "duration_sec": 5.0,
       "vo_cue": "Cuốn sổ này được tìm thấy trong một nhà kho bỏ hoang.",
+      "shot_description": "Sa bàn mặt bằng kho/phòng hồ sơ 8m x 8m kiểu LEMMiNO: 2 dãy kệ, bàn nhỏ, thùng hộp, nhân vật mục tiêu đỏ ở giữa kệ, 2 nhân vật phụ trắng ở hành lang và tia dẫn hướng neon.",
+      "scene_mode": "diorama_maquette",
+      "look_preset": "diorama_maquette",
+      "diorama": {
+        "plate": [8.0, 8.0],
+        "figure_height": 1.7,
+        "path_radius": 0.04,
+        "highlight_type": "figure",
+        "highlight": [-1.0, 0.2, 1.0],
+        "figures": [
+          [2.5, 2.5],
+          [2.7, 1.1]
+        ],
+        "path": [
+          [2.4, -3.4, 0.03],
+          [2.4, -1.3, 0.03],
+          [0.85, -1.3, 0.03],
+          [0.65, -0.4, 0.03],
+          [-1.0, 0.2, 0.03]
+        ],
+        "shelves": [
+          {"at": [-1.1, 1.8], "size": [3.2, 0.55, 1.55], "tiers": 3},
+          {"at": [-1.1, -1.4], "size": [3.2, 0.55, 1.55], "tiers": 3}
+        ],
+        "blocks": [
+          {"at": [0.0, 3.85], "size": [7.86, 0.16, 2.2]},
+          {"at": [-3.85, 0.0], "size": [0.16, 7.86, 2.2]},
+          {"at": [3.85, 0.5], "size": [0.16, 6.86, 2.2]},
+          {"at": [1.3, 1.8], "size": [0.14, 4.0, 2.2]},
+          {"at": [1.3, -3.1], "size": [0.14, 1.4, 2.2]},
+          {"at": [-3.3, 2.8], "size": [0.8, 1.2, 1.5]},
+          {"at": [-2.9, 0.2], "size": [1.0, 1.5, 0.75]},
+          {"at": [-0.2, 3.1], "size": [0.65, 0.65, 0.55]},
+          {"at": [0.55, 3.15], "size": [0.55, 0.55, 0.45]},
+          {"at": [-0.2, 2.4], "size": [0.5, 0.5, 0.4]},
+          {"at": [-3.1, -2.9], "size": [0.7, 0.7, 0.6]},
+          {"at": [-2.3, -3.1], "size": [0.55, 0.55, 0.45]}
+        ]
+      },
+      "camera_path": {
+        "from": [-9.21, -17.08, 17.01],
+        "to": [-8.91, -17.08, 17.01],
+        "focus": [-1.0, 0.2, 1.0],
+        "lens_mm": 85,
+        "fstop": 1.2
+      },
       "transition_in": "cut",
       "top_right_badge": null,
-      "source_id": "src003",
+      "source_id": null,
       "extra_sfx": []
     },
     {

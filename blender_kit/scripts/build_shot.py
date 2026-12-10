@@ -132,6 +132,75 @@ def import_file(path):
         fail(f"định dạng asset không hỗ trợ: {path}")
 
 
+def _mixamo_material(material_mode):
+    specs = {
+        "matte_gray": ("Mixamo_Matte_Gray", "#6E7378", 0.75, None, 0.0),
+        "Highlight_Red": ("Highlight_Red", "#FF2A2A", 0.5, "#FF2A2A", 4.5),
+        "Highlight_White": ("Highlight_White", "#F2F2F2", 0.5, "#F2F2F2", 2.0),
+    }
+    if material_mode not in specs:
+        fail(f"material_mode {material_mode!r} không hợp lệ, phải là một trong {tuple(specs)}")
+    name, hex_color, roughness, em_hex, em_strength = specs[material_mode]
+    existing = bpy.data.materials.get(name)
+    if existing is not None:
+        return existing
+    return look.make_material(name, hex_color, roughness, emission_hex=em_hex, emission=em_strength)
+
+
+def import_mixamo(fbx_path, location, face_target, material_mode="matte_gray"):
+    """Nhập nhân vật Mixamo (.fbx 30fps) từ blender_kit/assets/mixamo/, giữ xương và animation,
+    căn đáy Z=0 tại location, xoay hướng theo face_yaw(), và thay vật liệu Y Bot theo material_mode.
+    """
+    mixamo_dir = os.path.join(ASSETS_DIR, "mixamo")
+    if os.path.isabs(fbx_path):
+        resolved = fbx_path
+    elif os.path.isfile(os.path.join(mixamo_dir, fbx_path)):
+        resolved = os.path.join(mixamo_dir, fbx_path)
+    else:
+        resolved = os.path.join(ASSETS_DIR, fbx_path)
+    if not os.path.isfile(resolved):
+        fail(f"thiếu file Mixamo FBX: {resolved}")
+
+    before = {o.name for o in bpy.data.objects}
+    bpy.ops.import_scene.fbx(
+        filepath=resolved,
+        automatic_bone_orientation=True,
+        use_anim=True,
+        anim_offset=1.0,
+    )
+    new = [o for o in bpy.data.objects if o.name not in before]
+    roots = [o for o in new if o.parent is None]
+    meshes = [o for o in new if o.type == "MESH"]
+    if not meshes:
+        fail(f"{resolved} không có mesh nào sau khi import")
+
+    loc = (float(location[0]), float(location[1]), float(location[2]) if len(location) > 2 else 0.0)
+    if face_target is not None:
+        yaw = face_yaw(loc, face_target)
+        for r in roots:
+            r.rotation_mode = "XYZ"
+            r.rotation_euler.z = yaw
+    bpy.context.view_layer.update()
+
+    corners = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
+    mn_x = min(c.x for c in corners)
+    mx_x = max(c.x for c in corners)
+    mn_y = min(c.y for c in corners)
+    mx_y = max(c.y for c in corners)
+    mn_z = min(c.z for c in corners)
+    bottom_center = Vector(((mn_x + mx_x) / 2, (mn_y + mx_y) / 2, mn_z))
+    delta = Vector(loc) - bottom_center
+    for r in roots:
+        r.location += delta
+    bpy.context.view_layer.update()
+
+    mat = _mixamo_material(material_mode)
+    for m in meshes:
+        m.data.materials.clear()
+        m.data.materials.append(mat)
+    return {"roots": roots, "meshes": meshes}
+
+
 def resolve_xyz(value, placed):
     """Chuyển [x, y, z] thành Vector. z có thể là "on:<tên>" = mặt trên của asset đã đặt."""
     x, y, z = value
@@ -284,8 +353,9 @@ def build_camera_path(shot, preset, focus, placed, frames):
     fstop = float(cp.get("fstop", preset["fstop"]))
     if not 24 <= lens <= 85:
         fail(f"lens_mm {lens} ngoài dải 24–85 mm")
-    if not 1.8 <= fstop <= 2.8:
-        fail(f"fstop {fstop} ngoài dải 1.8–2.8")
+    min_fstop = 1.2 if shot.get("scene_mode") == "diorama_maquette" else 1.8
+    if not min_fstop <= fstop <= 2.8:
+        fail(f"fstop {fstop} ngoài dải {min_fstop}–2.8")
     distance = (end - start).length
     if distance < 1e-6:
         fail(f"{shot['id']}: camera đứng yên, phải có chuyển động (CLAUDE.md mục 4.4)")
@@ -329,7 +399,25 @@ def build_diorama_scene(scene, shot, preset):
     look.build_world(scene, preset["world_hex"], preset["world_strength"], preset["fog"])
     mats = look.diorama_materials(preset)
     look.apply_diorama_light(scene, preset)
-    return look.build_diorama(scene, spec, mats)
+
+    mixamo_idle = os.path.join(ASSETS_DIR, "mixamo", "ybot_standing_idle.fbx")
+    figure_fn = None
+    if os.path.isfile(mixamo_idle):
+        def _spawn_mixamo(name, loc, mat_mode, face_target):
+            return import_mixamo(mixamo_idle, loc, face_target, material_mode=mat_mode)
+        figure_fn = _spawn_mixamo
+
+    highlight = look.build_diorama(scene, spec, mats, figure_fn=figure_fn)
+
+    rp = preset.get("red_point")
+    if rp:
+        pt_data = bpy.data.lights.new("LK_red_point", "POINT")
+        pt_data.color = rp["rgb"]
+        pt_data.energy = rp["energy"]
+        pt_obj = bpy.data.objects.new("LK_red_point", pt_data)
+        scene.collection.objects.link(pt_obj)
+        pt_obj.location = (highlight.x, highlight.y, 0.85)
+    return highlight
 
 
 # ---------------------------------------------------------------- legacy_primitives (shot cũ)
@@ -383,8 +471,9 @@ def build_legacy_camera(move, amount, lens_mm, fstop, frames):
     start_distance, start_angle = 2.2, 15.0
     if not 24 <= lens_mm <= 85:
         fail(f"lens_mm {lens_mm} ngoài dải 24–85 mm")
-    if not 1.8 <= fstop <= 2.8:
-        fail(f"fstop {fstop} ngoài dải 1.8–2.8")
+    min_fstop = 1.2 if shot.get("scene_mode") == "diorama_maquette" else 1.8
+    if not min_fstop <= fstop <= 2.8:
+        fail(f"fstop {fstop} ngoài dải {min_fstop}–2.8")
     if move["type"] == "dolly_in":
         if not 0.1 <= amount <= 0.3:
             fail(f"dolly_in amount {amount} m ngoài dải 0.1–0.3 m")

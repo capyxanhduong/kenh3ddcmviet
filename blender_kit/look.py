@@ -87,17 +87,18 @@ PRESETS = {
         "world_hex": "#0D171C",
         "world_strength": 0.10,
         "fog": None,
-        "lens_mm": 75,
-        "fstop": 1.8,
+        "lens_mm": 85,
+        "fstop": 1.2,
         "pitch_deg": -40,
         "materials": {
             "clay": {"hex": "#D8DCE0", "roughness": 0.88, "specular_ior": 0.25},
-            "red": {"hex": "#FF2A2A", "emission_hex": "#FF2A2A", "emission": 4.5},
+            "red": {"rgb": (1.0, 0.02, 0.02), "emission_rgb": (1.0, 0.02, 0.02), "emission": 2.4},
             "white": {"hex": "#F2F2F2", "emission_hex": "#F2F2F2", "emission": 2.0},
             "neon": {"hex": "#FF2A2A", "emission_hex": "#FF2A2A", "emission": 6.0},
         },
         "sun": {"hex": "#FFF5EA", "energy": 3.2, "angle_deg": 6, "elevation_deg": 35},
         "fill": {"hex": "#C9D6DF", "power": 40, "size": 2.0, "location": (0.0, 0.0, 4.0)},
+        "red_point": {"rgb": (1.0, 0.05, 0.05), "energy": 8.0},
     },
 }
 
@@ -298,16 +299,19 @@ def tint_material(mat, hex_color, keep_natural):
     mat.use_backface_culling = True  # core/ERROR_PREVENTION_MATRIX.md mục 2
 
 
-def make_material(name, hex_color, roughness=0.6, emission_hex=None, emission=0.0, specular_ior=None):
+def make_material(name, hex_color=None, roughness=0.6, emission_hex=None, emission=0.0,
+                  specular_ior=None, rgb=None, emission_rgb=None):
     mat = bpy.data.materials.new(name)
     mat.use_backface_culling = True
     bsdf = mat.node_tree.nodes["Principled BSDF"]
-    bsdf.inputs["Base Color"].default_value = (*hex_linear(hex_color), 1.0)
+    base_rgb = rgb if rgb is not None else hex_linear(hex_color)
+    bsdf.inputs["Base Color"].default_value = (*base_rgb, 1.0)
     bsdf.inputs["Roughness"].default_value = roughness
     if specular_ior is not None:
         bsdf.inputs["Specular IOR Level"].default_value = specular_ior
-    if emission_hex:
-        bsdf.inputs["Emission Color"].default_value = (*hex_linear(emission_hex), 1.0)
+    if emission_rgb is not None or emission_hex:
+        em_col = emission_rgb if emission_rgb is not None else hex_linear(emission_hex)
+        bsdf.inputs["Emission Color"].default_value = (*em_col, 1.0)
         bsdf.inputs["Emission Strength"].default_value = emission
     return mat
 
@@ -317,7 +321,11 @@ def diorama_materials(preset):
     return {
         "clay": make_material("Clay_Maquette", m["clay"]["hex"], m["clay"]["roughness"],
                               specular_ior=m["clay"]["specular_ior"]),
-        "red": make_material("Highlight_Red", m["red"]["hex"], 0.5, m["red"]["emission_hex"], m["red"]["emission"]),
+        "red": make_material("Highlight_Red", roughness=0.5,
+                             emission=m["red"]["emission"],
+                             rgb=m["red"].get("rgb"), hex_color=m["red"].get("hex"),
+                             emission_rgb=m["red"].get("emission_rgb"),
+                             emission_hex=m["red"].get("emission_hex")),
         "white": make_material("Highlight_White", m["white"]["hex"], 0.5, m["white"]["emission_hex"],
                                m["white"]["emission"]),
         "neon": make_material("Neon_Path", m["neon"]["hex"], 0.5, m["neon"]["emission_hex"], m["neon"]["emission"]),
@@ -341,12 +349,13 @@ def apply_diorama_light(scene, preset):
     return fill
 
 
-def build_diorama(scene, spec, mats):
-    """Sa bàn: đế, khối kiến trúc, đường neon, điểm đỏ, người trắng phát sáng.
+def build_diorama(scene, spec, mats, figure_fn=None):
+    """Sa bàn: đế, khối kiến trúc, kệ hở tầng, đường neon, điểm đỏ, người trắng phát sáng.
 
     spec (storyboard.json, mục "diorama"):
       plate: [w, d]                       đế sa bàn (m)
       blocks: [{"at": [x, y], "size": [w, d, h]}]
+      shelves: [{"at": [x, y], "size": [w, d, h], "tiers": 3}]
       path: [[x, y, z], ...]              đường neon nối các điểm
       highlight: [x, y, z]                mục tiêu đỏ, cũng là tâm lấy nét
       figures: [[x, y], ...]              người trắng nhỏ
@@ -361,17 +370,66 @@ def build_diorama(scene, spec, mats):
         obj.data.materials.append(material)
         return obj
 
+    def add_open_shelf(idx, sh):
+        cx, cy = sh["at"]
+        sw, sd, sh_h = sh["size"]
+        tiers = int(sh.get("tiers", 3))
+        post = 0.045
+        board_t = 0.035
+        for px in (cx - sw / 2 + post / 2, cx + sw / 2 - post / 2):
+            for py in (cy - sd / 2 + post / 2, cy + sd / 2 - post / 2):
+                add_box(f"shelf_{idx:02d}_post", (post, post, sh_h), (px, py, sh_h / 2), mats["clay"])
+        tier_zs = [0.22 + t * (sh_h - 0.22 - board_t) / max(tiers - 1, 1) for t in range(tiers)]
+        box_patterns = [
+            [(-0.95, 0.42, 0.36, 0.28), (-0.25, 0.52, 0.38, 0.34), (0.55, 0.36, 0.32, 0.24), (1.10, 0.44, 0.36, 0.30)],
+            [(-1.05, 0.34, 0.32, 0.24), (-0.30, 0.48, 0.38, 0.32), (0.35, 0.30, 0.28, 0.22), (0.95, 0.50, 0.36, 0.28)],
+            [(-0.85, 0.48, 0.36, 0.30), (0.05, 0.40, 0.34, 0.26), (0.85, 0.44, 0.34, 0.28)],
+        ]
+        for t, tz in enumerate(tier_zs):
+            add_box(f"shelf_{idx:02d}_tier_{t}", (sw, sd, board_t), (cx, cy, tz + board_t / 2), mats["clay"])
+            if t < tiers - 1:
+                pattern = box_patterns[(idx + t) % len(box_patterns)]
+                for b_i, (ox, bw, bd, bh) in enumerate(pattern):
+                    if abs(ox) + bw / 2 < sw / 2 - post:
+                        add_box(f"shelf_{idx:02d}_box_{t}_{b_i}", (bw, bd, bh),
+                                (cx + ox, cy, tz + board_t + bh / 2), mats["clay"])
+
+    def add_figure(name, xy, height, material):
+        x, y = xy
+        s = height / 1.7
+        bpy.ops.mesh.primitive_cone_add(
+            radius1=0.14 * s, radius2=0.20 * s, depth=1.34 * s,
+            location=(x, y, 0.67 * s),
+        )
+        body = bpy.context.object
+        body.name = f"{name}_body"
+        bpy.ops.object.shade_smooth()
+        body.data.materials.append(material)
+
+        bpy.ops.mesh.primitive_uv_sphere_add(
+            radius=0.12 * s, location=(x, y, 1.54 * s),
+        )
+        head = bpy.context.object
+        head.name = f"{name}_head"
+        bpy.ops.object.shade_smooth()
+        head.data.materials.append(material)
+
     w, d = spec.get("plate", [4.0, 3.0])
     add_box("maquette_plate", (w, d, 0.1), (0, 0, -0.05), mats["clay"])
     for i, block in enumerate(spec.get("blocks", [])):
         x, y = block["at"]
         bw, bd, bh = block["size"]
         add_box(f"block_{i:02d}", (bw, bd, bh), (x, y, bh / 2), mats["clay"])
+    for i, sh in enumerate(spec.get("shelves", [])):
+        add_open_shelf(i, sh)
 
+    path_radius = float(spec.get("path_radius", 0.012))
     for i, (a, b) in enumerate(zip(spec.get("path", []), spec.get("path", [])[1:])):
         start, end = Vector(a), Vector(b)
         length = (end - start).length
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.012, depth=length)
+        if length < 1e-6:
+            continue
+        bpy.ops.mesh.primitive_cylinder_add(radius=path_radius, depth=length)
         seg = bpy.context.object
         seg.name = f"neon_{i:02d}"
         seg.location = (start + end) / 2
@@ -379,14 +437,26 @@ def build_diorama(scene, spec, mats):
         seg.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(end - start)
         seg.data.materials.append(mats["neon"])
 
-    for i, (x, y) in enumerate(spec.get("figures", [])):
-        bpy.ops.mesh.primitive_cylinder_add(radius=0.025, depth=0.12, location=(x, y, 0.06))
-        fig = bpy.context.object
-        fig.name = f"figure_{i:02d}"
-        fig.data.materials.append(mats["white"])
-
     highlight = Vector(spec.get("highlight", [0.0, 0.0, 0.3]))
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.05, location=highlight)
-    bpy.context.object.name = "highlight"
-    bpy.context.object.data.materials.append(mats["red"])
+    fig_h = float(spec.get("figure_height", 0.12))
+    for i, (x, y) in enumerate(spec.get("figures", [])):
+        if figure_fn is not None:
+            figure_fn(f"figure_{i:02d}", (x, y, 0.0), "Highlight_White", highlight)
+        elif fig_h >= 0.5:
+            add_figure(f"figure_{i:02d}", (x, y), fig_h, mats["white"])
+        else:
+            bpy.ops.mesh.primitive_cylinder_add(radius=0.025, depth=fig_h, location=(x, y, fig_h / 2))
+            fig = bpy.context.object
+            fig.name = f"figure_{i:02d}"
+            fig.data.materials.append(mats["white"])
+
+    if spec.get("highlight_type") == "figure":
+        if figure_fn is not None:
+            figure_fn("highlight", (highlight.x, highlight.y, 0.0), "Highlight_Red", None)
+        else:
+            add_figure("highlight", (highlight.x, highlight.y), fig_h if fig_h >= 0.5 else 1.7, mats["red"])
+    else:
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.05, location=highlight)
+        bpy.context.object.name = "highlight"
+        bpy.context.object.data.materials.append(mats["red"])
     return highlight
