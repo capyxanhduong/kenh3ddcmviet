@@ -173,7 +173,16 @@ def place_assets(shot_id, items, preset):
         if not meshes:
             fail(f"{it['file']} không có mesh nào sau khi import")
 
-        scale = float(it.get("scale", 1.0))
+        bpy.context.view_layer.update()
+        raw = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
+        raw_height = max(c.z for c in raw) - min(c.z for c in raw)
+        if "height_m" in it:
+            if raw_height <= 0:
+                fail(f"{it['file']}: không đo được chiều cao để áp height_m")
+            scale = float(it["height_m"]) / raw_height
+        else:
+            scale = float(it.get("scale", 1.0))
+        print(f"{it['name']}: chiều cao gốc {raw_height:.3f} (đơn vị file), scale {scale:.4f}")
         for r in roots:
             r.scale = (scale, scale, scale)
         if "face" in it:

@@ -8,4 +8,7 @@ Mỗi asset `CC BY` hoặc `CC Attribution` đang dùng trong một tập có m�
 
 ## Danh sách
 
-- *(chưa có asset CC BY nào)*
+- ep00_template | Mannequin In A Suit Sitting | tác giả: João Ferreira (@Atsu_tsu) | nguồn: https://sketchfab.com/3d-models/mannequin-in-a-suit-sitting-low-to-high-poly-8265b15f9ce84e5e9e3dd63d6f9decc7 | giấy phép: CC BY (Creative Commons Attribution)
+- ep00_template | Modern Minimalist Desk Lamp | tác giả: TranHung (@tdhtran39) | nguồn: https://sketchfab.com/3d-models/modern-minimalist-desk-lamp-010de084783d4021898685c4aeba47f0 | giấy phép: CC BY (Creative Commons Attribution)
+- ep00_template | Vintage Telephone | tác giả: Maxim Mavrichev (@mvrc.art) | nguồn: https://sketchfab.com/3d-models/vintage-telephone-5b5d2f1ece3745279f2129fff13933d5 | giấy phép: CC BY (Creative Commons Attribution)
+- ep00_template | Green ceramic ashtray | tác giả: Ponam (@poonyamano) | nguồn: https://sketchfab.com/3d-models/green-ceramic-ashtray-280af58580fa4daca1379c77d686ad6d | giấy phép: CC BY (Creative Commons Attribution)

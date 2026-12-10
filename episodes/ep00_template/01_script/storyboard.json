@@ -19,10 +19,10 @@
       "look_preset": "warm_investigation",
       "assets": [
         {"name": "table", "file": "polyhaven/wooden_table_02/wooden_table_02_2k.gltf", "at": [0.0, 0.0, 0.0]},
-        {"name": "mannequin", "file": "mannequin_suit_sitting.glb", "at": [0.0, 0.55, 0.0], "face": [0.0, -10.0, 0.0]},
-        {"name": "desk_lamp", "file": "desk_lamp.glb", "at": [-0.48, -0.05, "on:table"]},
-        {"name": "telephone", "file": "vintage_telephone.glb", "at": [0.35, -0.08, "on:table"]},
-        {"name": "ashtray", "file": "ashtray.glb", "at": [0.15, 0.12, "on:table"]}
+        {"name": "mannequin", "file": "mannequin_suit_sitting.glb", "at": [0.0, 0.55, 0.0], "face": [0.0, -10.0, 0.0], "height_m": 1.75},
+        {"name": "desk_lamp", "file": "desk_lamp.glb", "at": [-0.48, -0.05, "on:table"], "height_m": 0.45},
+        {"name": "telephone", "file": "vintage_telephone.glb", "at": [0.35, -0.08, "on:table"], "height_m": 0.2},
+        {"name": "ashtray", "file": "ashtray.glb", "at": [0.15, 0.12, "on:table"], "height_m": 0.12}
       ],
       "extra_lights": [
         {"type": "SPOT", "at": [-0.48, -0.05, "on:desk_lamp"], "target": [-0.2, -0.05, "on:table"], "hex": "#FFFFFF", "kelvin": 3200, "power": 85, "angle_deg": 55}

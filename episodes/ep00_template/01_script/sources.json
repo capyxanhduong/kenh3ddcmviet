@@ -135,6 +135,62 @@
       "top_right_badge": null,
       "sensitivity": "none",
       "notes": "Poly Haven, CC0 (polyhaven.com/license). Đã tải bản 2K ngày 2026-12-10. Không cần ghi công."
+    },
+    {
+      "id": "src010",
+      "type": "3d_asset",
+      "file": "blender_kit/assets/mannequin_suit_sitting.glb",
+      "source_label": "Mannequin In A Suit Sitting (Sketchfab, João Ferreira), GLB",
+      "url": "https://sketchfab.com/3d-models/mannequin-in-a-suit-sitting-low-to-high-poly-8265b15f9ce84e5e9e3dd63d6f9decc7",
+      "accessed": "2026-12-10",
+      "license": "CC Attribution (CC BY)",
+      "needs_censor": false,
+      "censor_boxes": [],
+      "top_right_badge": null,
+      "sensitivity": "none",
+      "notes": "Tải GLB bản gốc, 2026-12-10. Giấy phép CC Attribution (CC BY), cho phép thương mại. Ghi công trong CREDITS.md."
+    },
+    {
+      "id": "src011",
+      "type": "3d_asset",
+      "file": "blender_kit/assets/desk_lamp.glb",
+      "source_label": "Modern Minimalist Desk Lamp (Sketchfab, TranHung), GLB texture 1K",
+      "url": "https://sketchfab.com/3d-models/modern-minimalist-desk-lamp-010de084783d4021898685c4aeba47f0",
+      "accessed": "2026-12-10",
+      "license": "CC Attribution (CC BY)",
+      "needs_censor": false,
+      "censor_boxes": [],
+      "top_right_badge": null,
+      "sensitivity": "none",
+      "notes": "Tải GLB texture 1K (vì spec giới hạn 2K), 2026-12-10. Giấy phép CC Attribution (CC BY). Ghi công trong CREDITS.md."
+    },
+    {
+      "id": "src012",
+      "type": "3d_asset",
+      "file": "blender_kit/assets/vintage_telephone.glb",
+      "source_label": "Vintage Telephone (Sketchfab, Maxim Mavrichev), GLB texture 1K",
+      "url": "https://sketchfab.com/3d-models/vintage-telephone-5b5d2f1ece3745279f2129fff13933d5",
+      "accessed": "2026-12-10",
+      "license": "CC Attribution (CC BY)",
+      "needs_censor": false,
+      "censor_boxes": [],
+      "top_right_badge": null,
+      "sensitivity": "none",
+      "notes": "Tải GLB texture 1K, 2026-12-10. Giấy phép CC Attribution (CC BY). Ghi công trong CREDITS.md."
+    },
+    {
+      "id": "src013",
+      "type": "3d_asset",
+      "file": "blender_kit/assets/ashtray.glb",
+      "source_label": "Green ceramic ashtray (Sketchfab, Ponam), GLB texture 2K",
+      "url": "https://sketchfab.com/3d-models/green-ceramic-ashtray-280af58580fa4daca1379c77d686ad6d",
+      "accessed": "2026-12-10",
+      "license": "CC Attribution (CC BY)",
+      "needs_censor": false,
+      "censor_boxes": [],
+      "top_right_badge": null,
+      "sensitivity": "none",
+      "notes": "Tải GLB texture 2K, 2026-12-10. Giấy phép CC Attribution (CC BY). Ghi công trong CREDITS.md."
     }
   ]
 }
