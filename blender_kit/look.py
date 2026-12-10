@@ -218,6 +218,57 @@ def apply_look(scene, name, center):
     return preset
 
 
+def add_environment(scene, spec):
+    """Sàn tối và phông sau có quầng sáng mờ để tách chủ thể khỏi nền. Không tốn thêm đèn.
+
+    spec (storyboard.json, mục "environment"):
+      floor:    {"hex": "#..", "roughness": 0.8}
+      backdrop: {"hex": "#..", "strength": 0.5, "y": 3.0, "center": [x, z], "width": 10, "height": 5}
+    """
+    if not spec:
+        return
+
+    def add_plane(name, vertices, material):
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata(vertices, [], [(0, 1, 2, 3)])
+        obj = bpy.data.objects.new(name, mesh)
+        mesh.materials.append(material)
+        scene.collection.objects.link(obj)
+        return obj
+
+    if "floor" in spec:
+        f = spec["floor"]
+        mat = make_material("LK_floor", f["hex"], f.get("roughness", 0.8))
+        add_plane("LK_floor", [(-10, -10, 0), (10, -10, 0), (10, 10, 0), (-10, 10, 0)], mat)
+
+    if "backdrop" in spec:
+        b = spec["backdrop"]
+        y, (cx, cz) = b["y"], b["center"]
+        half_w, half_h = b.get("width", 10) / 2, b.get("height", 5) / 2
+        mat = bpy.data.materials.new("LK_backdrop")
+        nodes, links = mat.node_tree.nodes, mat.node_tree.links
+        nodes.remove(nodes["Principled BSDF"])
+        coord = nodes.new("ShaderNodeTexCoord")
+        mapping = nodes.new("ShaderNodeMapping")
+        mapping.vector_type = "TEXTURE"  # (toạ độ - location) / scale: quầng sáng elip quanh tâm
+        mapping.inputs["Location"].default_value = (cx, y, cz)
+        mapping.inputs["Scale"].default_value = (half_w * 0.65, 1.0, half_h * 0.75)
+        gradient = nodes.new("ShaderNodeTexGradient")
+        gradient.gradient_type = "QUADRATIC_SPHERE"
+        strength = nodes.new("ShaderNodeMath")
+        strength.operation = "MULTIPLY"
+        strength.inputs[1].default_value = b["strength"]
+        emission = nodes.new("ShaderNodeEmission")
+        emission.inputs["Color"].default_value = (*hex_linear(b["hex"]), 1.0)
+        links.new(coord.outputs["Object"], mapping.inputs["Vector"])
+        links.new(mapping.outputs["Vector"], gradient.inputs["Vector"])
+        links.new(gradient.outputs["Fac"], strength.inputs[0])
+        links.new(strength.outputs["Value"], emission.inputs["Strength"])
+        links.new(emission.outputs["Emission"], nodes["Material Output"].inputs["Surface"])
+        add_plane("LK_backdrop", [(cx - half_w * 2, y, -0.5), (cx + half_w * 2, y, -0.5),
+                                  (cx + half_w * 2, y, cz + half_h * 2), (cx - half_w * 2, y, cz + half_h * 2)], mat)
+
+
 def tint_material(mat, hex_color, keep_natural):
     """Giữ keep_natural màu gốc của vật liệu, phần còn lại nhuộm theo hex_color.
 

@@ -209,3 +209,22 @@ API Blender 5.3 khác 4.x, không dùng lại các tên cũ:
 - Compositor: `scene.compositing_node_group`, output bằng `NodeGroupOutput`, không dùng node `Composite`.
 - Không còn `CompositorNodeMixRGB`, `CompositorNodeMix`, và không còn `Glare.mix`.
 - Material và world mặc định đã bật `use_nodes`, không cần gán lại (tránh cảnh báo DeprecationWarning).
+
+---
+
+## 9. Chuẩn hóa kích thước và dàn dựng asset (bài học s001, áp dụng từ s002)
+
+| Lỗi | Phòng tránh | Cách kiểm tra |
+| --- | --- | --- |
+| Asset to hoặc nhỏ gấp nhiều lần (GLB dùng đơn vị khác mét) | Mọi asset tải ngoài phải khai `height_m` trong storyboard | Log `chiều cao gốc` và `mặt trên z` của từng asset hợp lý |
+| Nhân vật ngồi bị phóng to khoảng 35% | `height_m` là chiều cao thật **ở tư thế đó**: người ngồi `1.30`, không dùng `1.75` của người đứng | Đầu người ngồi cao hơn mặt bàn 0.8 m khoảng 0.4–0.5 m |
+| Đạo cụ nhỏ phình to (gạt tàn như cái chậu) | Đo theo vật thật: gạt tàn `0.04`, điện thoại bàn `0.2`, đèn bàn `0.45` | So với bàn tay và đạo cụ bên cạnh trong still |
+| Nhân vật lơ lửng vì khối cầu ẩn của rig | Xóa mesh hình xương (`Icosphere`) trước khi đo bounding box; `build_shot.py` đã làm trong `remove_bone_shapes()` | Đế giày chạm sàn, `z` thấp nhất của nhân vật xấp xỉ 0 |
+| Ngồi không có ghế, hoặc chân xuyên bàn | Mọi dáng ngồi phải có ghế đỡ; chỉnh theo lưới đã biến dạng bởi rig, không theo lưới gốc | Mặt ngồi khớp mặt dưới mông; nhân vật không giao với bàn |
+| Bóng đèn hiện xuyên chao đèn | Asset xuất vật liệu `BLENDED` thì đặt `"opaque": true` | Still không thấy vật bên trong chao |
+| Vệt sáng cắt khúc trên mặt bàn | Nguồn sáng của đèn bàn đặt **dưới** chao, không đặt trên đỉnh chao | Mặt bàn không có mảng sáng hình lạ |
+
+Ngoại lệ chủ kênh đã duyệt cho `s001` (2026-12-10), không tự áp dụng cho shot khác:
+- Spot trong đèn bàn `6 W`, góc `120°`.
+- Tắt backface culling riêng cho chao đèn (ngoại lệ của mục 2).
+- Camera đi `0.51 m` trong 5.5 s (vượt mức ở `BLENDER_EEVEE_SPEC.md` mục 5.2).

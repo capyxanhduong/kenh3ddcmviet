@@ -160,6 +160,44 @@ def face_yaw(at, toward):
     return math.atan2(dx, -dy)
 
 
+def remove_bone_shapes(new):
+    """glTF có rig sinh ra mesh phụ (Icosphere) làm hình xương. Chúng làm sai bounding box nên phải xóa."""
+    shapes = {bone.custom_shape for o in new if o.type == "ARMATURE" for bone in o.pose.bones if bone.custom_shape}
+    for o in new:
+        if o.type == "ARMATURE":
+            for bone in o.pose.bones:
+                bone.custom_shape = None
+    kept = [o for o in new if o not in shapes]
+    for shape in shapes:
+        bpy.data.objects.remove(shape, do_unlink=True)
+    return kept
+
+
+def make_opaque(mat):
+    """Cho asset xuất vật liệu BLENDED (Eevee xếp lớp sai, vật bên trong hiện xuyên ra ngoài)."""
+    bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf:
+        alpha = bsdf.inputs["Alpha"]
+        for link in list(alpha.links):
+            mat.node_tree.links.remove(link)
+        alpha.default_value = 1.0
+    mat.surface_render_method = "DITHERED"
+    mat.use_backface_culling = False  # chao đèn chỉ có một lớp mặt, cull sẽ làm thủng
+
+
+def recline_back(meshes, spec, axes):
+    """Ngả lưng ghế ra sau (+Y của model) để khớp tư thế ngồi ngả.
+
+    spec: above = cao độ mặt ngồi, behind = mép trước của lưng ghế (toạ độ gốc của model), deg = góc ngả thật.
+    """
+    slope = math.tan(math.radians(spec["deg"])) * axes[2] / axes[1]
+    for o in meshes:
+        for v in o.data.vertices:
+            if v.co.z > spec["above"] and v.co.y > spec["behind"]:
+                v.co.y += (v.co.z - spec["above"]) * slope
+        o.data.update()
+
+
 def place_assets(shot_id, items, preset):
     placed = {}
     tinted = set()
@@ -168,6 +206,7 @@ def place_assets(shot_id, items, preset):
         before = {o.name for o in bpy.data.objects}
         import_file(path)
         new = [o for o in bpy.data.objects if o.name not in before]
+        new = remove_bone_shapes(new)
         roots = [o for o in new if o.parent is None]
         meshes = [o for o in new if o.type == "MESH"]
         if not meshes:
@@ -181,13 +220,17 @@ def place_assets(shot_id, items, preset):
                 fail(f"{it['file']}: không đo được chiều cao để áp height_m")
             scale = float(it["height_m"]) / raw_height
         else:
-            scale = float(it.get("scale", 1.0))
-        print(f"{it['name']}: chiều cao gốc {raw_height:.3f} (đơn vị file), scale {scale:.4f}")
+            scale = it.get("scale", 1.0)
+        axes = tuple(float(v) for v in scale) if isinstance(scale, list) else (float(scale),) * 3
+        print(f"{it['name']}: chiều cao gốc {raw_height:.3f} (đơn vị file), scale {tuple(round(v, 4) for v in axes)}")
         for r in roots:
-            r.scale = (scale, scale, scale)
+            r.scale = tuple(r.scale[i] * axes[i] for i in range(3))
+        if "recline" in it:
+            recline_back(meshes, it["recline"], axes)
         if "face" in it:
             yaw = face_yaw(it["at"], it["face"])
             for r in roots:
+                r.rotation_mode = "XYZ"  # glTF import dùng quaternion, gán euler sẽ bị bỏ qua
                 r.rotation_euler.z = yaw
         bpy.context.view_layer.update()
 
@@ -210,6 +253,8 @@ def place_assets(shot_id, items, preset):
                 if slot.material and slot.material.name not in tinted:
                     look.tint_material(slot.material, preset["tint_hex"], preset["keep_natural"])
                     tinted.add(slot.material.name)
+                if slot.material and it.get("opaque"):
+                    make_opaque(slot.material)
 
         top = mx.z + delta.z
         center = (mn + mx) / 2 + delta
@@ -442,6 +487,7 @@ def main():
             fail(f"{shot['id']}: closeup_glb cần danh sách 'assets' trong storyboard")
         verify_assets(items)
         look.apply_look(scene, shot["look_preset"], CENTER)
+        look.add_environment(scene, shot.get("environment"))
         placed = place_assets(shot["id"], items, preset)
         add_extra_lights(shot, placed)
         focus = resolve_point(shot["camera_path"]["focus"], placed)
