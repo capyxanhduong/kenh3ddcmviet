@@ -4,7 +4,7 @@
 //   node scripts/remotion.mjs <tham số của remotion>
 //   node scripts/remotion.mjs episode <tập> [--draft] [--out=file.mp4] [tham số remotion khác]
 import {spawnSync} from 'node:child_process';
-import {existsSync, mkdirSync, writeFileSync} from 'node:fs';
+import {cpSync, existsSync, mkdirSync, writeFileSync} from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -27,6 +27,10 @@ if (args[0] === 'episode') {
     existsSync(path.join(d, '01_script', 'storyboard.json')),
   );
   if (!dir) fail(`không thấy 01_script/storyboard.json cho tập "${name}"`);
+
+  // Thư mục tập là public dir, nên SFX chuyển cảnh phải nằm trong đó (file .mp3 đã bị .gitignore chặn).
+  const sfx = path.resolve(kit, '..', 'audio_kit', 'sfx');
+  if (existsSync(sfx)) cpSync(sfx, path.join(dir, 'audio_kit', 'sfx'), {recursive: true});
 
   const draft = rest.includes('--draft');
   const outArg = rest.find((a) => a.startsWith('--out='));

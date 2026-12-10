@@ -17,6 +17,9 @@ from mathutils import Vector
 ENGINE = "BLENDER_EEVEE"  # Blender 5.3 chỉ có id này; BLENDER_EEVEE_NEXT là bản 4.2–4.5
 SAMPLES = 32  # khóa, core/ERROR_PREVENTION_MATRIX.md mục 0
 BLOOM = {"threshold": 1.2, "size": 6, "mix": -0.6}  # mix -0.6 = 80% ảnh gốc + 20% glare
+# Chống bóng nhựa (core/ERROR_PREVENTION_MATRIX.md mục 10)
+MIN_ROUGHNESS = 0.72
+MANNEQUIN_SKIN = {"hex": "#585E64", "roughness": 0.82}
 
 PRESETS = {
     "warm_investigation": {
@@ -92,13 +95,13 @@ PRESETS = {
         "pitch_deg": -40,
         "materials": {
             "clay": {"hex": "#D8DCE0", "roughness": 0.88, "specular_ior": 0.25},
-            "red": {"rgb": (1.0, 0.02, 0.02), "emission_rgb": (1.0, 0.02, 0.02), "emission": 2.4},
-            "white": {"hex": "#F2F2F2", "emission_hex": "#F2F2F2", "emission": 2.0},
+            "red": {"rgb": (1.0, 0.02, 0.02), "emission_rgb": (1.0, 0.02, 0.02), "emission": 1.8},
+            "white": {"hex": "#D0D4D8", "emission_hex": "#D0D4D8", "emission": 1.1},
             "neon": {"hex": "#FF2A2A", "emission_hex": "#FF2A2A", "emission": 6.0},
         },
         "sun": {"hex": "#FFF5EA", "energy": 3.2, "angle_deg": 6, "elevation_deg": 35},
         "fill": {"hex": "#C9D6DF", "power": 40, "size": 2.0, "location": (0.0, 0.0, 4.0)},
-        "red_point": {"rgb": (1.0, 0.05, 0.05), "energy": 8.0},
+        "red_point": {"rgb": (1.0, 0.02, 0.02), "energy": 18.0, "height": 0.5},
     },
 }
 
@@ -189,6 +192,81 @@ def build_world(scene, hex_color, strength, fog):
         links.new(volume.outputs["Volume"], nodes["World Output"].inputs["Volume"])
 
 
+def shield_light(obj):
+    """Anti-White-Blob: đèn phụ trợ không được hiện thành cục trắng trước máy hay trên mặt bóng."""
+    obj.visible_camera = False
+    obj.visible_glossy = False
+
+
+def _is_metal(bsdf):
+    metallic = bsdf.inputs["Metallic"]
+    if not metallic.is_linked:
+        return metallic.default_value > 0.5
+    # Metallic lấy từ texture (thường là kênh B của map ARM): đo trung bình kênh đó.
+    node = metallic.links[0].from_node
+    channel = 2
+    if node.type == "SEPARATE_COLOR" and node.inputs[0].is_linked:
+        channel = list(node.outputs).index(metallic.links[0].from_socket)
+        node = node.inputs[0].links[0].from_node
+    image = getattr(node, "image", None)
+    if image is None or not len(image.pixels):
+        return False
+    import numpy as np
+    pixels = np.empty(len(image.pixels), dtype=np.float32)
+    image.pixels.foreach_get(pixels)
+    values = pixels.reshape(-1, image.channels)[::97, min(channel, image.channels - 1)]
+    return float(values.mean()) > 0.5
+
+
+def anti_plastic(mat, mannequin=False):
+    """Anti-Plastic Pass: vật liệu không phải kim loại, kính hay phát sáng thì Roughness >= 0.72, Coat = 0.
+
+    mannequin=True: đầu và tay (vật liệu "Skin") bị ép đúng màu và độ nhám đã khóa.
+    """
+    if mat is None or mat.get("anti_plastic"):
+        return
+    bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None:
+        return
+    mat["anti_plastic"] = True
+    tree = mat.node_tree
+
+    def unlink(socket):
+        for link in list(socket.links):
+            tree.links.remove(link)
+
+    if mannequin and mat.name.split(".")[0] == "Skin":
+        for name in ("Base Color", "Roughness", "Coat Weight", "Metallic"):
+            unlink(bsdf.inputs[name])
+        bsdf.inputs["Base Color"].default_value = (*hex_linear(MANNEQUIN_SKIN["hex"]), 1.0)
+        bsdf.inputs["Roughness"].default_value = MANNEQUIN_SKIN["roughness"]
+        bsdf.inputs["Coat Weight"].default_value = 0.0
+        bsdf.inputs["Metallic"].default_value = 0.0
+        return
+
+    transmission = bsdf.inputs["Transmission Weight"]
+    glass = transmission.is_linked or transmission.default_value > 0 or "glass" in mat.name.lower()
+    strength = bsdf.inputs["Emission Strength"]
+    colour = bsdf.inputs["Emission Color"]
+    emissive = (strength.is_linked or strength.default_value > 0) and (
+        colour.is_linked or max(colour.default_value[:3]) > 0.001)
+    if glass or emissive or _is_metal(bsdf):
+        return
+
+    rough = bsdf.inputs["Roughness"]
+    if rough.is_linked:
+        source = rough.links[0].from_socket
+        maximum = tree.nodes.new("ShaderNodeMath")
+        maximum.operation = "MAXIMUM"
+        maximum.inputs[1].default_value = MIN_ROUGHNESS
+        tree.links.new(source, maximum.inputs[0])
+        tree.links.new(maximum.outputs["Value"], rough)
+    else:
+        rough.default_value = max(rough.default_value, MIN_ROUGHNESS)
+    unlink(bsdf.inputs["Coat Weight"])
+    bsdf.inputs["Coat Weight"].default_value = 0.0
+
+
 def make_light(name, light_type, hex_color, power, location, aim_at, size=1.0, kelvin=None, spot_deg=None):
     data = bpy.data.lights.new(name, light_type)
     data.color = hex_linear(hex_color)
@@ -205,14 +283,21 @@ def make_light(name, light_type, hex_color, power, location, aim_at, size=1.0, k
     bpy.context.scene.collection.objects.link(obj)
     obj.location = Vector(location)
     aim(obj, aim_at)
+    if light_type in ("AREA", "POINT", "SPOT"):
+        shield_light(obj)
     return obj
 
 
-def apply_look(scene, name, center):
-    """Dựng world và đèn cho preset cận cảnh. center là điểm chủ thể ở giữa khung."""
+def apply_look(scene, name, center, lights=True, world=None):
+    """Dựng world và đèn cho preset cận cảnh. center là điểm chủ thể ở giữa khung.
+
+    lights=False: shot tự khai toàn bộ đèn trong extra_lights. world: {"hex", "strength"} thay world của preset.
+    """
     preset = PRESETS[name]
-    build_world(scene, preset["world_hex"], preset["world_strength"], preset["fog"])
-    for light in preset["lights"]:
+    world = world or {}
+    build_world(scene, world.get("hex", preset["world_hex"]), world.get("strength", preset["world_strength"]),
+                preset["fog"])
+    for light in (preset["lights"] if lights else []):
         location = Vector(center) + Vector(light["offset"])
         make_light(f"LK_{light['name']}", light["type"], light["hex"], light["power"], location, center,
                    size=light.get("size", 1.0), kelvin=light.get("kelvin"))
@@ -241,6 +326,16 @@ def add_environment(scene, spec):
         f = spec["floor"]
         mat = make_material("LK_floor", f["hex"], f.get("roughness", 0.8))
         add_plane("LK_floor", [(-10, -10, 0), (10, -10, 0), (10, 10, 0), (-10, 10, 0)], mat)
+
+    if "wall" in spec:
+        w = spec["wall"]
+        mat = make_material("LK_wall", w["hex"], w.get("roughness", 0.9), specular_ior=0.2)
+        mat.use_backface_culling = False
+        if w.get("glow"):  # chút tự phát sáng để tường không chìm thành đen sau AgX
+            bsdf = mat.node_tree.nodes["Principled BSDF"]
+            bsdf.inputs["Emission Color"].default_value = (*hex_linear(w["hex"]), 1.0)
+            bsdf.inputs["Emission Strength"].default_value = w["glow"]
+        add_plane("LK_wall", [(-6, w["y"], 0), (6, w["y"], 0), (6, w["y"], 5), (-6, w["y"], 5)], mat)
 
     if "backdrop" in spec:
         b = spec["backdrop"]

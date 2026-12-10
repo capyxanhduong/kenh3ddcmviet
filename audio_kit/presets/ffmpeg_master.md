@@ -63,14 +63,15 @@ Mỗi cue là một input riêng, đặt đúng thời điểm bằng `adelay` (
 
 ```
 [0:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asplit=2[f0_0][f0_1];
-[f0_0]volume=-10dB,adelay=0:all=1[df0_0];
-[f0_1]volume=-12dB,adelay=300:all=1[df0_1];
+[f0_0]volume=-10dB,adelay=0:all=1,asetpts=N/SR/TB[df0_0];
+[f0_1]volume=-12dB,adelay=300:all=1,asetpts=N/SR/TB[df0_1];
 [1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,asplit=1[f1_0];
-[f1_0]volume=-14dB,adelay=5900:all=1[df1_0];
+[f1_0]volume=-14dB,adelay=5900:all=1,asetpts=N/SR/TB[df1_0];
 [df0_0][df0_1][df1_0]amix=inputs=3:normalize=0:duration=longest,apad=whole_dur=56.700,atrim=0:56.700[out]
 ```
 
 Ghi chú:
+- Trước `asplit`, script cắt đoạn lặng đầu file bằng `atrim=start=<giây>,asetpts=PTS-STARTPTS`. Sau `adelay` bắt buộc có `asetpts=N/SR/TB`, nếu không độ trễ bị mất khi đã cắt bằng `atrim`.
 - `normalize=0` giữ nguyên gain của từng cue. Nếu bật `normalize`, `amix` tự chia nhỏ theo số input và làm sai gain.
 - Đồ thị dài được ghi ra file (`sfx_graph.txt`) và đọc bằng `-/filter_complex <file>`, tránh giới hạn độ dài dòng lệnh của Windows.
 
@@ -86,13 +87,13 @@ Chuỗi trộn đầy đủ:
 [2:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,volume=-8dB,apad=whole_dur=56.700,atrim=0:56.700[mus];
 [3:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,apad=whole_dur=56.700,atrim=0:56.700[sfx];
 [amb][k1]sidechaincompress=threshold=0.02:ratio=8:attack=20:release=400[ambd];
-[mus][k2]sidechaincompress=threshold=0.02:ratio=8:attack=20:release=400[musd];
+[mus][k2]sidechaincompress=threshold=0.003:ratio=20:attack=20:release=400:mix=0.553[musd];
 [vo][ambd][musd][sfx]amix=inputs=4:normalize=0:duration=longest[mix]
 ```
 
 - Input 0 là VO, 1 là Ambience, 2 là Music, 3 là SFX.
 - `volume=-1.80dB` là ví dụ. Giá trị thật do script tính: đưa VO về −18 LUFS trước khi trộn.
-- Sidechain khóa theo `k1` và `k2`, là hai nhánh của VO sau high-pass. Nén làm giảm Ambience và Music khi có tiếng.
+- Sidechain khóa theo `k1` và `k2`, là hai nhánh của VO sau high-pass. Ambience bị nén sâu; Music hạ `-7 dB` (`mix=0.553`, đo được `6,8 dB`).
 
 **Độ giảm đo được:** trên tín hiệu test (sóng sin 80 Hz làm nền, VO giả đưa về −18 LUFS), sidechain giảm `16,9 dB`. Mục tiêu trong spec là `12–18 dB`.
 

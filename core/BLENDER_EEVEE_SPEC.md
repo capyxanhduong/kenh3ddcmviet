@@ -117,13 +117,15 @@ Depth of field luôn bật. Điểm lấy nét là một empty (`focus`) đặt 
 
 ### 5.2 Chuyển động
 
+> Sáu cú máy chuẩn (`camera_move`), luật chống lặp, chống vọt lố và micro-drift nằm ở `core/CAMERA_AND_TRANSITION_BIBLE.md`. File đó thắng mục này. Bảng dưới chỉ còn áp cho shot không khai `camera_move`.
+
 | Kiểu | Biên độ | Vận tốc tương đương (5 s) | Ghi chú |
 | --- | --- | --- | --- |
 | `dolly_in` | `0.1–0.3 m` tiến về phía focus | `0.02–0.06 m/s` | Tăng căng thẳng |
 | `dolly_out` | `0.1–0.3 m` lùi ra | `0.02–0.06 m/s` | Lộ bối cảnh |
 | `orbit` | `3°–8°` quanh focus | `0.6–1.6 °/s` | Đạo cụ, nhân vật ngồi |
 
-- Nội suy **tuyến tính** (`LINEAR`), không ease. Chuyển động bắt đầu ở frame 1 và chưa dừng ở frame cuối.
+- Nội suy `BEZIER` với tay nắm `AUTO_CLAMPED`. Chuyển động bắt đầu ở frame 1 và kết thúc ở frame cuối.
 - Shot dài hơn 5 giây: giữ nguyên vận tốc, tăng biên độ theo tỷ lệ (ví dụ 7 giây thì `0.14–0.42 m`); nhưng không vượt `0.3 m` mỗi 5 giây. Nếu cần chuyển động lớn hơn, chia thành hai shot.
 - Shot ngắn hơn 4 giây không được dùng 3D (theo nhịp xem, 3D tối thiểu 4s).
 
@@ -174,8 +176,9 @@ Chung cho mọi preset:
 - Exposure 0.0, view AgX, look `AgX - Medium High Contrast`.
 
 Chế độ `diorama_maquette` (kiểu LEMMiNO):
-- Clay `#D8DCE0`, roughness 0.88, Specular IOR Level 0.25. Highlight đỏ phát sáng 4.5, trắng 2.0, neon path 6.0.
-- Camera pitch -35° đến -45°, lens 75 mm, f/1.8, lấy nét vào điểm đỏ.
+- Clay `#D8DCE0`, roughness 0.88, Specular IOR Level 0.25. Mục tiêu đỏ `Highlight_Red` `(1.0, 0.02, 0.02)` strength 1.8, kèm point light đỏ 18 W tại `Z = 0.5 m`. Người phụ `Highlight_White` `#D0D4D8` strength 1.1. Neon path 6.0.
+- Người trơn mảnh cao 1.72 m, Subdivision level 2, shade smooth (`blender_kit/figures.py`). Không dùng Y Bot.
+- Camera: `OVERHEAD_TILT_SHIFT` (nghiêng -38° đến -42°, lens 85 mm, f/1.2, nét khóa vào điểm đỏ).
 
 Chế độ `closeup_glb`:
 - Asset `.glb`, `.gltf` hoặc `.fbx` trong `blender_kit/assets/`. Thiếu file nào thì build dừng và báo tên file đó. Không dựng thay bằng khối.

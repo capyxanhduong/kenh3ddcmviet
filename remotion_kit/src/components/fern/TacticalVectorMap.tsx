@@ -72,8 +72,8 @@ export const TacticalVectorMap: React.FC<ShotProps<TacticalVectorMapProps>> = ({
               return (
                 <g key={m.id} transform={`translate(${m.x * 1920}, ${m.y * 1080})`}>
                   <circle r={10 * (1 + 1.2 * ping)} fill="none" stroke={COLORS.accentRed} strokeWidth={2} opacity={0.6 * (1 - ping)} />
-                  <circle r={8 * pop} fill={COLORS.accentRed} stroke="#FFFFFF" strokeWidth={2} />
-                  <text x={22} y={7} fill={ink} fontFamily={FONTS.mono} fontSize={24} fontWeight={700}>{m.label}</text>
+                  <circle r={12 * pop} fill={COLORS.accentRed} stroke="#FFFFFF" strokeWidth={3} />
+                  <text x={26} y={14} fill={ink} fontFamily={FONTS.mono} fontSize={42} fontWeight={700} style={dark ? {filter: 'drop-shadow(0 3px 5px rgba(0,0,0,0.95)) drop-shadow(0 0 10px rgba(0,0,0,0.85))'} : undefined}>{m.label}</text>
                 </g>
               );
             })}

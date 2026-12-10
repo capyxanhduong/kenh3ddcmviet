@@ -100,7 +100,9 @@ Các look preset trong `blender_kit/look.py`, không tự thêm preset ngoài da
 | `red_blue_tension` | Đột kích, đối đầu, hai phe, phòng điều khiển |
 | `modern_teal` | Họp kín, quyết định, phòng thí nghiệm, số liệu |
 
-Chuyển cảnh chỉ dùng năm loại: `cut`, `door_wipe`, `light_slat`, `zoom_into_object`, `map_to_3d`. Mặc định là `cut`. Không quá một chuyển cảnh không phải `cut` mỗi phút.
+Chuyển cảnh vào (`transition_in`) chỉ dùng năm loại: `cut`, `door_wipe`, `light_slat`, `zoom_into_object`, `map_to_3d`. Mặc định là `cut`. Không quá một chuyển cảnh không phải `cut` mỗi phút.
+
+Chuyển cảnh che khung (`transition_out`: `BLACK_BEAT`, `FOG_WIPE`, `FLASH_STING`, `MATCH_MOTION`) và sáu cú máy chuẩn: `core/CAMERA_AND_TRANSITION_BIBLE.md`.
 
 ---
 

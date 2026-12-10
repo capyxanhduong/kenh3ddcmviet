@@ -14,6 +14,7 @@ Các luật dưới đây là bắt buộc. Nếu yêu cầu của người dùn
 2. Đọc thêm đúng file spec của khâu đang làm. Bảng ở mục 3.
 3. **Trước khi sinh hoặc sửa bất kỳ code Blender hay Remotion nào, bắt buộc đọc `core/ERROR_PREVENTION_MATRIX.md`.** Thông số trong file đó bị khóa.
 4. Không đọc toàn bộ `research/` nếu không cần. Các file research là tham chiếu, không phải đầu vào của pipeline.
+5. **Trước khi chỉnh look, dựng cảnh 3D, vẽ bản đồ hoặc chia storyboard: bắt buộc mở xem `research/ref_frames/`** (mục 9).
 
 ## 2. Tiết kiệm quota: chỉ load một skill
 
@@ -36,6 +37,7 @@ Mỗi lần chỉ load **đúng một** skill trong `.claude/skills/` ứng vớ
 | Phong cách, tỷ lệ 75/25, nhân vật | `core/STYLE_BIBLE.md` |
 | Thông số khóa chống lỗi, Smoke Test | `core/ERROR_PREVENTION_MATRIX.md` |
 | Blender, Eevee, look preset, camera | `core/BLENDER_EEVEE_SPEC.md` |
+| Cú máy, chuyển cảnh (thông số khóa) | `core/CAMERA_AND_TRANSITION_BIBLE.md` |
 | Remotion, component, overlay | `core/REMOTION_25D_SPEC.md` |
 | Audio, Whisper, SFX, loudness | `core/AUDIO_AND_SYNC_SPEC.md` |
 | Nguồn, che nội dung, credits | `core/COMPLIANCE_AND_CITATIONS.md` |
@@ -47,7 +49,7 @@ Mỗi lần chỉ load **đúng một** skill trong `.claude/skills/` ứng vớ
 1. **Không render Cycles.** Chỉ Eevee (`BLENDER_EEVEE`). Cycles làm tràn 8 GB VRAM.
 2. **Không hạ chất lượng để nhanh hơn.** Samples khóa ở `32`; không giảm thấp hơn, không giảm độ phân giải, fps, hay tile size đã ghi trong spec. Muốn đánh đổi thì hỏi chủ kênh trước.
 3. Tăng tốc bằng cách chạy song song, tối đa **2 tiến trình Blender** cùng lúc.
-4. Mỗi shot 3D phải có **chuyển động camera** (`dolly_in`, `dolly_out` hoặc `orbit`). Không tạo shot đứng yên.
+4. Mỗi shot 3D phải có **chuyển động camera**. Không tạo shot đứng yên. Dùng sáu cú máy trong [`core/CAMERA_AND_TRANSITION_BIBLE.md`](core/CAMERA_AND_TRANSITION_BIBLE.md); hai shot 3D liên tiếp không được cùng cú máy hoặc cùng góc.
 5. Mỗi shot 3D phải có đúng **một** `look_preset` (định nghĩa trong `blender_kit/look.py`) và một `scene_mode` khớp với mode của preset. Ba rig cũ `RIG_A/B/C` đã bỏ, không dùng lại.
 6. **Bắt buộc `--still` trước.** Render still frame giữa, xem và báo người dùng. Chưa duyệt still thì không render MP4 đầy đủ.
 7. Trước khi render full tập, chạy **Smoke Test 10 giây** (`core/ERROR_PREVENTION_MATRIX.md` mục 6) và đạt mọi tiêu chí.
@@ -88,3 +90,13 @@ Mỗi khâu kết thúc phải kiểm tra trước khi commit:
 6. Smoke Test 10 giây
 7. `blender-shot-builder`, `remotion-25d-composer`
 8. `master-assembler`
+
+## 9. Tham chiếu hình ảnh bắt buộc (chỉ dùng nội bộ)
+
+Áp dụng cho **mọi phiên mới**, kể cả Antigravity và Claude Code.
+
+1. Trước khi **chỉnh look, dựng cảnh 3D, vẽ bản đồ hoặc chia storyboard**, phải mở xem ảnh trong `research/ref_frames/`. `research/ref_frames/README.md` ghi ảnh nào dùng cho việc nào. Chưa xem thì chưa làm.
+2. Cần thêm góc máy, ánh sáng hoặc nhịp cắt chưa có trong đó thì trích thêm frame từ `research/ref_videos/` (`01_el_mencho`, `02_biggest_nuke`, `03_heydrich`) bằng `ffmpeg`.
+3. Đây là hình của kênh khác. **Tuyệt đối không đưa frame, clip hay âm thanh từ hai thư mục này vào video xuất bản**, thumbnail, hoặc thư mục `episodes/`. Chỉ học ánh sáng, hậu cảnh, bản đồ và bố cục.
+4. Hai thư mục nằm trong `.gitignore`. Không commit, không `git add -f`.
+5. Máy mới clone repo sẽ không có hai thư mục này. Khi thiếu, báo chủ kênh và xin file; không đoán phong cách.

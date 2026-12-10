@@ -11,8 +11,10 @@
  *   03_blender/renders/<shot>/frame_0001.png …   hoặc 03_blender/renders/<shot>.mp4
  *   archival/prepared/<source_id>.mp4    (do pipeline/archival_prep.py tạo)
  *
- * Trường tùy chọn của shot: "foreign_quote" (props của ForeignQuoteBubble, frame tính từ đầu shot).
- * Composition không có tiếng; pipeline/master_assemble.py ghép âm thanh sau.
+ * Trường tùy chọn của shot: "foreign_quote" (props của ForeignQuoteBubble, frame tính từ đầu shot),
+ * "name_tags" (TornNameTag trên shot sa bàn), "transition_out" + "transition_out_variant" (TransitionOverlay).
+ * Tiếng trong composition chỉ có SFX chuyển cảnh, để nghe thử. pipeline/master_assemble.py trộn âm thanh
+ * thật (kể cả các SFX này, lấy từ transcript_sync.json) và bỏ tiếng của video này.
  */
 import React from 'react';
 import {AbsoluteFill, CalculateMetadataFunction, Img, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
@@ -22,6 +24,7 @@ import {LaserEvidenceBoard} from '../components/fern/LaserEvidenceBoard';
 import {PhosphorCrtHud} from '../components/fern/PhosphorCrtHud';
 import {PolaroidDeskScene} from '../components/fern/PolaroidDeskScene';
 import {PressHighlightCard} from '../components/fern/PressHighlightCard';
+import {TestimonyQuoteCard} from '../components/fern/TestimonyQuoteCard';
 import {TacticalVectorMap} from '../components/fern/TacticalVectorMap';
 import {UnitScaleGrid} from '../components/fern/UnitScaleGrid';
 import {CensorPixelMask} from '../overlays/CensorPixelMask';
@@ -29,6 +32,8 @@ import {EndCreditsPanel} from '../overlays/EndCreditsPanel';
 import {ForeignQuoteBubble} from '../overlays/ForeignQuoteBubble';
 import {SourceCitation} from '../overlays/SourceCitation';
 import {TopRightBadge} from '../overlays/TopRightBadge';
+import {TornNameTag} from '../overlays/TornNameTag';
+import {TransitionOverlay, TRANSITIONS, transitionSfx} from '../overlays/TransitionOverlay';
 import {FilmGrainOverlay} from '../styles/FilmGrainOverlay';
 import {FONTS} from '../styles/theme';
 import type {CreditRole, CreditsFile, Shot, Source, Storyboard, TranscriptSync} from '../types';
@@ -46,6 +51,7 @@ const COMPONENTS: Record<string, {component: React.FC<any>; required: string[]; 
   LaserEvidenceBoard: {component: LaserEvidenceBoard, required: ['nodes', 'links', 'sourceId'], optional: ['focusNodeId']},
   DroneInfraredHud: {component: DroneInfraredHud, required: ['platformLabel', 'footageSrc', 'timecode', 'targets', 'sourceId'], optional: []},
   PolaroidDeskScene: {component: PolaroidDeskScene, required: ['photos'], optional: ['stamps', 'radioSubtitle']},
+  TestimonyQuoteCard: {component: TestimonyQuoteCard, required: ['photoSrc', 'name', 'quote', 'attribution', 'date', 'sourceId'], optional: ['highlight']},
 };
 
 type Media = {kind: 'video'; path: string} | {kind: 'sequence'; dir: string; lastFrame: number} | null;
@@ -65,6 +71,7 @@ export type EpisodeData = {
   timeline: TimelineEntry[];
   sources: Source[];
   roles: CreditRole[];
+  sfxAvailable: string[]; // file SFX chuyển cảnh thật sự có trong public dir
 };
 
 export type EpisodeProps = {
@@ -110,6 +117,7 @@ const resolveAssets = async (shot: Shot): Promise<{props: Record<string, unknown
   };
   if ('mapSrc' in props) await check(props, 'mapSrc');
   if ('footageSrc' in props) await check(props, 'footageSrc');
+  if ('photoSrc' in props) await check(props, 'photoSrc');
   for (const node of props.nodes ?? []) await check(node, 'imageSrc');
   for (const photo of props.photos ?? []) await check(photo, 'src');
   return {props, missing};
@@ -119,6 +127,9 @@ const validate = (storyboard: Storyboard, sources: Source[]) => {
   const errors: string[] = [];
   const sourceIds = new Set(sources.map((s) => s.id));
   for (const shot of storyboard.shots) {
+    if (shot.transition_out && shot.transition_out !== 'MATCH_MOTION' && !(shot.transition_out in TRANSITIONS)) {
+      errors.push(`${shot.id}: transition_out ${shot.transition_out} không hợp lệ`);
+    }
     if (shot.source_id && !sourceIds.has(shot.source_id)) errors.push(`${shot.id}: source_id ${shot.source_id} không có trong sources.json`);
     if (shot.type === 'ARCHIVAL' && !shot.source_id) errors.push(`${shot.id}: shot ARCHIVAL thiếu source_id`);
     if (shot.type !== '2.5D') continue;
@@ -169,7 +180,19 @@ export const calculateEpisodeMetadata: CalculateMetadataFunction<EpisodeProps> =
     from += durationInFrames;
   }
 
-  const missing = timeline.flatMap((t) => t.missing);
+  const wanted = new Set<string>();
+  for (const shot of storyboard.shots) {
+    const sfx = shot.transition_out ? transitionSfx(shot.transition_out, shot.transition_out_variant) : null;
+    if (sfx) wanted.add(sfx.file);
+  }
+  const sfxAvailable: string[] = [];
+  const sfxMissing: string[] = [];
+  for (const file of wanted) {
+    if (await exists(`audio_kit/sfx/${file}`)) sfxAvailable.push(file);
+    else sfxMissing.push(`chuyển cảnh: không thấy audio_kit/sfx/${file}`);
+  }
+
+  const missing = [...timeline.flatMap((t) => t.missing), ...sfxMissing];
   if (missing.length && !props.allowMissing) {
     throw new Error(`Thiếu file (thêm --draft nếu chỉ muốn xem nháp):\n  ${missing.join('\n  ')}`);
   }
@@ -187,6 +210,7 @@ export const calculateEpisodeMetadata: CalculateMetadataFunction<EpisodeProps> =
         timeline,
         sources: sourcesFile.sources,
         roles: credits.roles.map((r) => ({role: r.role, roleVi: r.role_vi, names: r.names})),
+        sfxAvailable,
       },
     },
   };
@@ -239,6 +263,7 @@ const ShotWithOverlays: React.FC<{entry: TimelineEntry; data: EpisodeData; fps: 
         <TopRightBadge kind={shot.top_right_badge} startFrame={0} endFrame={durationInFrames} />
       ) : null}
       {shot.foreign_quote ? <ForeignQuoteBubble {...shot.foreign_quote} /> : null}
+      {shot.name_tags?.map((tag) => <TornNameTag key={tag.label} {...tag} />)}
     </AbsoluteFill>
   );
 };
@@ -255,6 +280,19 @@ export const EpisodeComposition: React.FC<EpisodeProps> = ({data}) => {
           <ShotWithOverlays entry={entry} data={data} fps={fps} />
         </Sequence>
       ))}
+      {data.timeline.slice(0, -1).map(({shot, from, durationInFrames}) => {
+        if (!shot.transition_out) return null;
+        const sfx = transitionSfx(shot.transition_out, shot.transition_out_variant);
+        return (
+          <TransitionOverlay
+            key={`t-${shot.id}`}
+            kind={shot.transition_out}
+            variant={shot.transition_out_variant}
+            cutFrame={from + durationInFrames}
+            playSfx={sfx !== null && data.sfxAvailable.includes(sfx.file)}
+          />
+        );
+      })}
       <FilmGrainOverlay opacity={0.05} seed={data.episodeId} />
       <Sequence name="EndCredits" from={Math.max(0, total - CREDITS_FRAMES)}>
         <EndCreditsPanel roles={data.roles} />

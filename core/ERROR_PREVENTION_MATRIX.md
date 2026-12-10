@@ -15,6 +15,9 @@ Các giá trị dưới đây bị khóa. Muốn đổi thì hỏi chủ kênh. 
 | --- | --- |
 | Khung hình | `1920x1080 @ 30fps` ở mọi khâu |
 | Blender view transform | `AgX`, look `AgX - Medium High Contrast`, display `sRGB` |
+| Roughness vật liệu không phải kim loại, kính, phát sáng | Tối thiểu `0.72`, `Coat Weight = 0.0` |
+| Đèn `Area`, `Point`, `Spot` | `visible_camera = False`, `visible_glossy = False` |
+| Keyframe camera | `BEZIER`, hai tay nắm `AUTO_CLAMPED` |
 | Eevee samples | `32` |
 | Volumetric tile size / samples | `8px` / `32` |
 | Texture trong Micro-Set | Tối đa `2K` (2048 px) |
@@ -228,3 +231,17 @@ Ngoại lệ chủ kênh đã duyệt cho `s001` (2026-12-10), không tự áp d
 - Spot trong đèn bàn `6 W`, góc `120°`.
 - Tắt backface culling riêng cho chao đèn (ngoại lệ của mục 2).
 - Camera đi `0.51 m` trong 5.5 s (vượt mức ở `BLENDER_EEVEE_SPEC.md` mục 5.2).
+
+---
+
+## 10. Ba lỗi cứng: bóng nhựa, đèn hiện cục trắng, camera vọt lố
+
+Đã vá trong code. Không gỡ các bản vá này.
+
+| Lỗi | Phòng tránh | Nơi thực thi | Cách kiểm tra |
+| --- | --- | --- | --- |
+| Mannequin, gỗ, đất sét bóng như nhựa | **Anti-Plastic Pass:** quét mọi material nhập vào; không phải kim loại, kính hoặc emission thì `Roughness = max(current, 0.72)`, `Coat Weight = 0.0`. Riêng đầu và tay mannequin ép `#585E64`, `Roughness = 0.82` | `look.anti_plastic()`, gọi trong `build_shot.place_assets()` | Still không có vệt bóng gắt trên da, gỗ |
+| Đèn phụ trợ hiện thành cục trắng trong khung hoặc trên mặt bóng | **Anti-White-Blob:** mọi đèn `Area`, `Point`, `Spot` đặt `obj.visible_camera = False`, `obj.visible_glossy = False` | `look.shield_light()`, gọi trong `look.make_light()` và đèn đỏ sa bàn | Still không thấy hình vuông hoặc đốm trắng của đèn |
+| Camera vọt lố qua điểm đích rồi giật lại | **AUTO_CLAMPED:** mọi f-curve camera dùng `BEZIER` với `handle_left_type` và `handle_right_type` là `AUTO_CLAMPED` | `camera_rig.clamp_fcurves()` | Phát shot, camera không dội ở đầu hoặc cuối |
+
+Luật máy quay đầy đủ: `core/CAMERA_AND_TRANSITION_BIBLE.md`.

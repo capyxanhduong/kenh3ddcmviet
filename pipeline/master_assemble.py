@@ -9,7 +9,7 @@ thì dựng từ sfx_cues của --transcript. Thiếu cả hai thì dừng.
 
 Chuỗi xử lý (chi tiết: core/AUDIO_AND_SYNC_SPEC.md mục 6, audio_kit/presets/ffmpeg_master.md):
   VO: highpass 80 Hz, đưa về -18 LUFS
-  Ambience -6 dB, Music -8 dB, cả hai bị sidechain duck theo VO
+  Ambience -6 dB, Music -8 dB. Khi có VO: Ambience duck sâu, Music hạ -7 dB
   Trộn 4 stem, chuẩn hóa hai lượt loudnorm I=-14, TP=-1.0, LRA=11
   Ghép với video, encode H.264 CRF 16 và AAC 320k
 
@@ -31,6 +31,9 @@ LOUDNESS_TOLERANCE = 1.0
 VO_TARGET_LUFS = -18.0
 AMBIENCE_DB, MUSIC_DB = -6, -8
 DUCK = "sidechaincompress=threshold=0.02:ratio=8:attack=20:release=400"
+# Nhạc nền hạ đúng -7 dB khi có giọng: nén gần hết phần "ướt", rồi trộn 55.3% với tín hiệu gốc
+# (1 - 0.553 = 0.447 = -7 dB).
+MUSIC_DUCK = "sidechaincompress=threshold=0.003:ratio=20:attack=20:release=400:mix=0.553"
 NORMALIZE_IN = "aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo"
 
 
@@ -70,6 +73,16 @@ def loudness(path):
     return json.loads(block.group(0))
 
 
+def lead_silence(path):
+    """Số giây im lặng ở đầu file (sfx_low_thud: 2.08 s). Phải cắt thì tiếng mới rơi đúng cue."""
+    log = run_ffmpeg("-i", path, "-af", "silencedetect=noise=-45dB:d=0.05", "-f", "null", "-", capture=True)
+    starts = re.findall(r"silence_start: (-?[\d.]+)", log)
+    ends = re.findall(r"silence_end: ([\d.]+)", log)
+    if starts and ends and float(starts[0]) <= 0.01:
+        return float(ends[0])
+    return 0.0
+
+
 def build_sfx_stem(cues, total, work):
     """Dựng stem SFX từ sfx_cues. Trả về đường dẫn wav hoặc None nếu không có file nào."""
     missing = sorted({c["file"] for c in cues if not (SFX_DIR / c["file"]).is_file()})
@@ -84,10 +97,11 @@ def build_sfx_stem(cues, total, work):
     for i, name in enumerate(files):
         uses = [c for c in usable if c["file"] == name]
         taps = [f"f{i}_{k}" for k in range(len(uses))]
-        graph.append(f"[{i}:a]{NORMALIZE_IN},asplit={len(uses)}" + "".join(f"[{t}]" for t in taps))
+        trim = f"atrim=start={lead_silence(SFX_DIR / name):.3f},asetpts=PTS-STARTPTS"
+        graph.append(f"[{i}:a]{NORMALIZE_IN},{trim},asplit={len(uses)}" + "".join(f"[{t}]" for t in taps))
         for tap, cue in zip(taps, uses):
             delay = round(cue["time"] * 1000)
-            graph.append(f"[{tap}]volume={cue['gain_db']}dB,adelay={delay}:all=1[d{tap}]")
+            graph.append(f"[{tap}]volume={cue['gain_db']}dB,adelay={delay}:all=1,asetpts=N/SR/TB[d{tap}]")
             labels.append(f"[d{tap}]")
     graph.append("".join(labels) + f"amix=inputs={len(labels)}:normalize=0:duration=longest,"
                  f"apad=whole_dur={total:.3f},atrim=0:{total:.3f}[out]")
@@ -110,7 +124,7 @@ def mix(vo, ambience, music, sfx, total, work):
         f"[2:a]{NORMALIZE_IN},volume={MUSIC_DB}dB,apad=whole_dur={total:.3f},atrim=0:{total:.3f}[mus]",
         f"[3:a]{NORMALIZE_IN},apad=whole_dur={total:.3f},atrim=0:{total:.3f}[sfx]",
         f"[amb][k1]{DUCK}[ambd]",
-        f"[mus][k2]{DUCK}[musd]",
+        f"[mus][k2]{MUSIC_DUCK}[musd]",
         "[vo][ambd][musd][sfx]amix=inputs=4:normalize=0:duration=longest[mix]",
     ])
     premix = work / "premix.wav"

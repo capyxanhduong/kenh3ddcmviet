@@ -37,3 +37,7 @@ Thumbs.db
 
 # Asset 3D t?i v? (không commit; ghi ngu?n vào sources.json)
 blender_kit/assets/
+
+# Tham khao noi bo (video va frame cua kenh khac) - khong commit, khong dua vao video xuat ban
+research/ref_videos/
+research/ref_frames/

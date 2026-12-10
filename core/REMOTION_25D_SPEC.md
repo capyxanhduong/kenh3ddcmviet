@@ -288,6 +288,38 @@ Hành vi:
 
 ---
 
+### 5.9 `TestimonyQuoteCard` — skin `investigation`
+
+```ts
+type TestimonyQuoteCardProps = {
+  photoSrc: string;      // chân dung trong thư mục tập; hiển thị đen trắng
+  name: string;          // nhãn giấy xé dưới ảnh
+  quote: string;         // đúng nguyên văn hoặc bản dịch đã xác nhận
+  highlight?: string;    // cụm từ khóa nằm trong quote
+  attribution: string;   // lời khai của ai
+  date: string;
+  sourceId: string;
+};
+```
+
+Hành vi: chân dung viền giấy xé bên trái; bên phải là lời khai kẹp giữa hai gạch ngang trắng `2px`; thanh sáng đỏ `rgba(217, 56, 41, 0.45)`, `blur(8px)` chạy sau cụm `highlight`; tên và ngày bên dưới. Tham chiếu: `research/ref_frames/lemmino_keyframes/03_testimony_marina_curtain_rods.jpg`.
+
+### 5.10 `TornNameTag` — nhãn trên shot sa bàn
+
+Khai trong shot (thường là shot 3D `diorama_maquette`), không phải component riêng:
+
+```json
+"name_tags": [{"label": "Clairvius Narcisse", "x": 0.5, "y": 0.34, "appearAtFrame": 5}]
+```
+
+Nền đen `#111111`, viền giấy xé trắng, mũi nhọn trỏ xuống. `x`, `y` (0–1) là đầu mũi nhọn, đặt ngay trên đầu nhân vật. Tham chiếu: `lemmino_keyframes/10_lee_oswald_walking.jpg`.
+
+### 5.11 `TransitionOverlay`
+
+Đọc `transition_out` (`BLACK_BEAT`, `FOG_WIPE`, `FLASH_STING`, `MATCH_MOTION`) và `transition_out_variant` của shot đứng trước điểm cắt, phát SFX từ `audio_kit/sfx/` (`npm run render:episode` tự chép vào thư mục tập). Thông số: `core/CAMERA_AND_TRANSITION_BIBLE.md` mục 4.
+
+---
+
 ## 6. Năm lớp overlay toàn cục
 
 Xếp từ dưới lên. Đặt trong `remotion_kit/src/overlays/`.

@@ -11,7 +11,7 @@
 | `VO` | `02_audio/vo.wav` | Có | Giọng đọc tiếng Việt | High-pass `80 Hz`, chuẩn hóa về `-18 LUFS` tích hợp |
 | `Ambience` | `02_audio/stems/ambience.wav` | Có | Phòng, phố, gió, máy móc | Gain `-6 dB`, bị duck khi có VO |
 | `SFX` | `02_audio/stems/sfx.wav` | Có | Foley và UI SFX, đặt đúng frame | Dựng từ `sfx_cues` nếu không có file (mục 5) |
-| `Music` | `02_audio/stems/music.wav` | Có | Pulse và drone | Gain `-8 dB`, bị duck khi có VO |
+| `Music` | `02_audio/stems/music.wav` | Có | Pulse và drone | Gain `-8 dB`, hạ thêm `-7 dB` khi có VO |
 
 Định dạng làm việc: WAV `48 kHz`, stereo, 24-bit.
 
@@ -57,6 +57,14 @@ Offset tính bằng giây từ đầu shot. Gain là dB.
 | `transition_in: zoom_into_object` | `sfx_tv_static` · 0.0 | −14 |
 | `transition_in: map_to_3d` | `sfx_whoosh_deep` · 0.0 | −12 |
 | `ForeignQuoteBubble` style `typewriter` | `sfx_typewriter_key` · mỗi ký tự | −22 |
+
+Chuyển cảnh che khung (`transition_out`, đặt ở cuối shot) cũng sinh cue tự động. Thông số: `core/CAMERA_AND_TRANSITION_BIBLE.md` mục 4.
+
+| `transition_out` | Cue | Gain |
+| --- | --- | --- |
+| `BLACK_BEAT` | `sfx_low_thud` | −6 |
+| `FOG_WIPE` | `sfx_whoosh_soft` | −8 |
+| `FLASH_STING` | `sfx_projector_click` (bản đỏ: `sfx_whoosh_deep`) | −16 (bản đỏ −12) |
 
 Shot 3D không có cue tự động. Tiếng trong cảnh 3D (bước chân, ly đặt xuống) do người dựng thêm vào mục `extra_sfx` của shot.
 
@@ -162,7 +170,7 @@ Quy tắc:
 Nếu không có `sfx.wav`, `master_assemble.py` dựng stem từ `sfx_cues`:
 
 1. Với mỗi cue, lấy file trong `audio_kit/sfx/`. Thiếu file thì bỏ qua và in cảnh báo.
-2. Đặt file đúng `time` bằng `adelay`, chỉnh gain bằng `volume`.
+2. Cắt đoạn im lặng ở đầu file (đo bằng `silencedetect`, ví dụ `sfx_low_thud` lặng 2.08 s), rồi đặt đúng `time` bằng `adelay`, chỉnh gain bằng `volume`.
 3. Trộn bằng `amix`, cắt về thời lượng video.
 
 ---
@@ -175,17 +183,27 @@ Nếu không có `sfx.wav`, `master_assemble.py` dựng stem từ `sfx_cues`:
 VO ─────────────────────────────────────────────┐
   └─ highpass 80 Hz ─ sidechain key ───────┐    │
 Ambience ─ volume −6 dB ─ duck ◄───────────┤    ├─ amix ─ loudnorm −14 LUFS ─ AAC 320k
-Music    ─ volume −8 dB ─ duck ◄───────────┤    │
+Music    ─ volume −8 dB ─ duck −7 dB ◄─────┤    │
 SFX ───────────────────────────────────────────┘
 ```
 
 ### 6.2 Sidechain ducking
 
+Ambience:
+
 ```
 sidechaincompress=threshold=0.02:ratio=8:attack=20:release=400
 ```
 
-Mục tiêu: khi có VO, Ambience và Music giảm `12–18 dB`. Đo thực tế trên tín hiệu test: giảm `16,9 dB`. Muốn giảm sâu hơn thì hạ `threshold`; muốn nhẹ hơn thì nâng.
+Mục tiêu: khi có VO, Ambience giảm `12–18 dB`. Đo thực tế trên tín hiệu test: giảm `16,9 dB`.
+
+Music (nhạc nền hạ `-7 dB` khi có giọng đọc):
+
+```
+sidechaincompress=threshold=0.003:ratio=20:attack=20:release=400:mix=0.553
+```
+
+Đo thực tế trên tín hiệu test: giảm `6,8 dB`.
 
 Ambience và Music dùng cùng khóa là VO đã qua high-pass.
 

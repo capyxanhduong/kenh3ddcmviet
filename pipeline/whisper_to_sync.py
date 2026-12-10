@@ -47,6 +47,15 @@ SFX_BY_TRANSITION = {
     "map_to_3d": ("sfx_whoosh_deep", 0.0, -12),
 }
 SFX_BY_ARCHIVAL = [("sfx_projector_click", 0.0, -16)]
+# Chuyển cảnh che khung ở cuối shot: (file, số frame trước điểm cắt, gain dB).
+# Khớp core/CAMERA_AND_TRANSITION_BIBLE.md mục 4 và remotion_kit/src/overlays/TransitionOverlay.tsx.
+SFX_BY_TRANSITION_OUT = {
+    "BLACK_BEAT": ("sfx_low_thud", 6, -6),
+    "FOG_WIPE": ("sfx_whoosh_soft", 7, -8),
+    "FLASH_STING": ("sfx_projector_click", 2, -16),
+    "MATCH_MOTION": None,
+}
+RED_STING = ("sfx_whoosh_deep", 2, -12)
 
 
 def fail(message):
@@ -265,6 +274,15 @@ def build_sfx_cues(shot, start, length, fps):
     for extra in shot.get("extra_sfx", []):
         planned.append((extra["file"], float(extra["offset_sec"]), float(extra["gain_db"])))
 
+    out = shot.get("transition_out")
+    if out:
+        cue = SFX_BY_TRANSITION_OUT[out]
+        if out == "FLASH_STING" and shot.get("transition_out_variant") == "red":
+            cue = RED_STING
+        if cue:
+            name, lead, gain = cue
+            planned.append((name, max(length - lead / fps, 0.0), gain))
+
     cues = []
     event = shot.get("component") or shot["type"]
     for name, offset, gain in planned:
@@ -285,6 +303,8 @@ def build_sync(storyboard, segments, words, fps, total, backend, model_name, aud
             fail(f"{shot.get('id')}: type {shot.get('type')!r} không hợp lệ")
         if shot.get("transition_in", "cut") not in VALID_TRANSITIONS:
             fail(f"{shot.get('id')}: transition_in {shot.get('transition_in')!r} không hợp lệ")
+        if shot.get("transition_out") and shot["transition_out"] not in SFX_BY_TRANSITION_OUT:
+            fail(f"{shot.get('id')}: transition_out {shot['transition_out']!r} không hợp lệ")
         if shot["type"] == "2.5D" and not shot.get("component"):
             fail(f"{shot['id']}: shot 2.5D thiếu component")
     ids = [s["id"] for s in shots]

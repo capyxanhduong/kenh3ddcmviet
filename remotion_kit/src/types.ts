@@ -5,6 +5,11 @@ export type Frame = number; // frame tính từ đầu shot
 export type Skin = 'investigation' | 'science_history';
 export type BadgeKind = 'Simplified visualization' | 'AD';
 
+export type TransitionOut = 'BLACK_BEAT' | 'FOG_WIPE' | 'FLASH_STING' | 'MATCH_MOTION';
+
+// x, y chuẩn hóa: đầu mũi nhọn của nhãn, ngay trên đầu nhân vật. appearAtFrame tính từ đầu shot.
+export type NameTag = {label: string; x: Norm; y: Norm; appearAtFrame?: Frame};
+
 export type ShotProps<T> = T & {
   shotId: string;
   durationInFrames: number;
@@ -34,6 +39,9 @@ export type Shot = {
   source_id?: string | null;
   top_right_badge?: BadgeKind | null;
   foreign_quote?: ForeignQuote;
+  transition_out?: TransitionOut;
+  transition_out_variant?: 'red';
+  name_tags?: NameTag[];
 };
 
 export type Storyboard = {
