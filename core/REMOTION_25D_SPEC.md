@@ -1,167 +1,355 @@
 # Remotion 2.5D Spec
 
-Composition `1920x1080 @ 30fps`. Component nằm trong `remotion_kit/src/components/fern/`, overlay trong `remotion_kit/src/overlays/`, token trong `remotion_kit/src/styles/`.
+Composition `1920 x 1080 @ 30 fps`. Code nằm trong `remotion_kit/src/`:
+- `components/fern/` — 8 component 2.5D
+- `overlays/` — 5 lớp overlay
+- `styles/` — token màu, font, motion
 
-Đây là đặc tả; mã React chưa được viết.
+Đặc tả này là nguồn chuẩn. Tên prop, tên file và giá trị phải khớp với `.claude/skills/remotion-25d-composer/SKILL.md`.
+
+---
 
 ## 1. Dữ liệu đầu vào
 
-- `01_script/storyboard.json`: cảnh nào dùng component nào, `props` là gì.
-- `02_audio/transcript_sync.json`: `scenes[].startFrame`, `scenes[].durationInFrames`, `words[]`.
+| File | Dùng cho |
+| --- | --- |
+| `01_script/storyboard.json` | Component, props, skin, transition, SFX cue |
+| `02_audio/transcript_sync.json` | `startFrame`, `durationInFrames` của từng shot |
+| `01_script/sources.json` | `SourceCitation`, `TopRightBadge`, `CensorPixelMask` |
+| `01_script/credits.json` | `EndCreditsPanel` |
+| `03_blender/renders/<shot_id>/` | Shot 3D (chuỗi PNG, Remotion đọc qua `OffthreadVideo` sau khi đóng gói thành mp4) |
 
-Thời lượng luôn lấy từ `transcript_sync.json`. `est_sec` trong storyboard chỉ để lập kế hoạch.
+**Thời lượng luôn lấy từ `transcript_sync.json`.** `duration_sec` trong storyboard chỉ là ước lượng để lập kế hoạch.
 
-## 2. Motion Tokens
+---
+
+## 2. Token
+
+### 2.1 Màu
 
 ```ts
+// remotion_kit/src/styles/tokens.ts
+export const color = {
+  investigation: {
+    bg: '#0B1418',
+    panel: '#111315',
+    red: '#D92B2B',
+    blue: '#0066FF',
+    teal: '#1E6B7B',
+    paper: '#E8E0CF',
+    ink: '#111111',
+  },
+  scienceHistory: {
+    crtBg: '#050A06',
+    phosphorGreen: '#39FF14',
+    phosphorAmber: '#FFB000',
+    woodDark: '#2A1E16',
+    paper: '#D9CBB0',
+  },
+  rig: {
+    redAccent: '#FF1E2D',
+    blueAccent: '#0066FF',
+  },
+} as const;
+```
+
+### 2.2 Font (hỗ trợ đủ dấu tiếng Việt)
+
+```ts
+// remotion_kit/src/styles/fonts.ts
+import {loadFont as loadInter} from '@remotion/google-fonts/Inter';
+import {loadFont as loadMono} from '@remotion/google-fonts/JetBrainsMono';
+import {loadFont as loadSerif} from '@remotion/google-fonts/NotoSerif';
+
+export const fonts = {
+  sans: loadInter('normal', {subsets: ['vietnamese', 'latin']}).fontFamily,
+  mono: loadMono('normal', {subsets: ['vietnamese', 'latin']}).fontFamily,
+  serif: loadSerif('normal', {subsets: ['vietnamese', 'latin']}).fontFamily,
+};
+```
+
+| Vai trò | Font | Dùng cho |
+| --- | --- | --- |
+| Sans | Inter | Tiêu đề thẻ, nhãn bản đồ, chữ trên báo |
+| Mono | JetBrains Mono | HUD, số liệu, công thức, timecode |
+| Serif | Noto Serif | Trích dẫn, tiêu đề chương, Polaroid caption |
+
+Không dùng font ngoài bộ này để giữ hệ thống thống nhất.
+
+### 2.3 Motion
+
+```ts
+// remotion_kit/src/styles/motion.ts
+import {Easing} from 'remotion';
+
 export const motion = {
-  push: {from: 1.0, to: 1.04},          // mọi cảnh phóng chậm suốt thời lượng
+  push: {from: 1.0, to: 1.04},                       // CameraRig
+  ease: Easing.bezier(0.22, 1, 0.36, 1),              // cubic-bezier(0.22, 1, 0.36, 1)
   enterFrames: 12,
   exitFrames: 8,
   staggerFrames: 4,
   spring: {damping: 200, stiffness: 120, mass: 0.8},
-} as const;
-
-export const skins = {
-  dossier: {bg: '#0B1418', red: '#FF1E2D', blue: '#0066FF', paper: '#E8E0CF', ink: '#111111'},
-  crt: {bg: '#050A06', green: '#39FF14', amber: '#FFB000'},
+  grain: {opacity: 0.05, min: 0.04, max: 0.06},
 } as const;
 ```
 
-```ts
-const scale = interpolate(frame, [0, durationInFrames - 1], [motion.push.from, motion.push.to]);
-```
+Quy tắc animation:
+- Mọi giá trị tính từ `useCurrentFrame()` và `interpolate` hoặc `spring`. Không dùng CSS transition hay animation thời gian thực.
+- Không dùng `Math.random()`. Ngẫu nhiên dùng `random(seed)` của Remotion để render lại ra cùng kết quả.
 
-Mọi animation tính từ `useCurrentFrame()`. Không dùng CSS transition. Ngẫu nhiên dùng `random(seed)` của Remotion để render lặp lại được.
+---
 
 ## 3. Kiểu chung
 
 ```ts
-export type SceneProps<T> = T & {
-  sceneId: string;
+export type Norm = number;   // tọa độ chuẩn hóa 0..1 theo khung 1920 x 1080
+export type Frame = number;  // frame tính từ đầu shot
+
+export type ShotProps<T> = T & {
+  shotId: string;
   durationInFrames: number;
+  skin: 'investigation' | 'science_history';
 };
-type Norm = number; // tọa độ chuẩn hóa 0..1 theo khung 1920x1080
-type Frame = number; // tính từ đầu cảnh
 ```
 
-## 4. 8 component
+---
 
-### 4.1 `ChapterSplatterCard` (dossier)
+## 4. Shell chung: `CameraRig`
+
+Mọi shot 2.5D nằm trong `CameraRig`, để không có khung nào đứng yên.
+
 ```ts
-type Props = {
-  chapterNumber: number;
+type CameraRigProps = {
+  children: React.ReactNode;
+  durationInFrames: number;
+};
+```
+
+Hành vi: `scale` từ `1.00` đến `1.04` trong suốt `durationInFrames`, easing `motion.ease`. Không xoay, không dịch chuyển.
+
+---
+
+## 5. Tám component
+
+### 5.1 `ChapterSplatterCard` — skin `investigation`
+
+```ts
+type ChapterSplatterCardProps = {
+  chapterNumber: 1 | 2 | 3 | 4;
   title: string;
   items?: {label: string; icon: 'chess' | 'skull' | 'cash' | 'flask'}[];
   activeIndex?: number;
 };
 ```
-Animation: giấy xé trượt vào trong 12 frame, vết sơn nở bằng mask, số chương dập xuống bằng spring. Các `items` vào lệch nhau 4 frame; mục `activeIndex` sáng đỏ, mục khác mờ 40%.
 
-### 4.2 `PressHighlightCard` (dossier)
+Hành vi:
+- Giấy xé trượt vào trong `enterFrames`.
+- Vết sơn nở bằng mask hình tròn lệch, `0 → 100%` trong 14 frame.
+- Số chương dập xuống bằng `spring`.
+- Các mục `items` vào lệch nhau `staggerFrames`. Mục `activeIndex` sáng đỏ `#D92B2B`; các mục khác mờ `40%`.
+
+### 5.2 `PressHighlightCard` — skin `investigation`
+
 ```ts
-type Props = {
-  outlet: string;
+type PressHighlightCardProps = {
+  outlet: string;                 // "EL PAÍS", "The New York Times", "DEA", "WSJ"
   headline: string;
-  date: string;
+  date: string;                   // YYYY-MM-DD
   excerpt?: string;
-  highlights: string[];      // chuỗi con nằm trong headline hoặc excerpt
-  tiltDeg?: number;          // mặc định -4
+  highlights: string[];           // chuỗi con phải nằm trong headline hoặc excerpt
+  tiltDeg?: number;               // mặc định -4
+  sourceId: string;               // khớp id trong sources.json
+};
+```
+
+Hành vi:
+- Tờ báo trượt vào và xoay tới `tiltDeg`.
+- Từ frame 18, nét cọ đỏ quét trái sang phải bằng `clip-path`. Mỗi highlight cách nhau 10 frame.
+- Chữ được dựng lại bằng text thật, không chụp ảnh tờ báo thật.
+
+### 5.3 `TacticalVectorMap` — skin `investigation` (`modern-dark`) hoặc `science_history` (`vintage`)
+
+```ts
+type TacticalVectorMapProps = {
+  mapSrc: string;                                  // SVG trong public/maps/
+  variant: 'modern-dark' | 'vintage';
+  regions?: {id: string; path: string; startFrame: Frame}[];   // vùng sáng đỏ
+  markers: {id: string; label: string; x: Norm; y: Norm; appearAtFrame: Frame}[];
+  arcs?: {from: string; to: string; startFrame: Frame; endFrame: Frame}[];  // cung di chuyển
   sourceId: string;
 };
 ```
-Animation: tờ báo trượt vào và xoay tới `tiltDeg`; từ frame 18, nét cọ đỏ quét trái sang phải (`clip-path`), mỗi highlight cách nhau 10 frame. Dựng lại tiêu đề bằng chữ, ghi đúng nguyên văn nguồn, không giả giao diện thật của tờ báo.
 
-### 4.3 `TacticalVectorMap` (dossier)
-```ts
-type Props = {
-  mapSrc: string;            // SVG trong public/
-  variant: 'modern-dark' | 'vintage';
-  markers: {id: string; label: string; x: Norm; y: Norm; appearAtFrame: Frame}[];
-  routes?: {from: string; to: string; startFrame: Frame; endFrame: Frame}[];
-};
-```
-Animation: marker bật bằng spring kèm vòng ping; route vẽ dần bằng `stroke-dashoffset`. Luôn đi kèm nhãn `Simplified visualization`.
+Hành vi:
+- `modern-dark`: nền tối, vùng sáng đỏ fade-in, cung vẽ bằng `stroke-dashoffset`.
+- `vintage`: nền giấy cũ, chấm đỏ và mũi tên, không glow.
+- Marker bật bằng `spring`, kèm vòng ping `scale 1 → 2.2`, opacity `0.6 → 0`.
+- Luôn kèm `TopRightBadge` = `Simplified visualization`.
 
-### 4.4 `PhosphorCrtHud` (crt)
+### 5.4 `PhosphorCrtHud` — skin `science_history`
+
 ```ts
-type Props = {
+type PhosphorCrtHudProps = {
   phosphor: 'green' | 'amber';
   mode: 'bars' | 'columns' | 'formula' | 'globe' | 'blast';
-  title: string;                         // ví dụ "EXPLOSIVE FORCES"
-  data?: {label: string; value: number; unit: string}[];
-  formula?: string;                      // "[EXPLOSIVE POWER]^1/3 ∝ [BLAST RADIUS]"
-  shockwaveLaps?: number;                // mode "globe", mặc định 3
+  title: string;                                        // "EXPLOSIVE FORCES"
+  data?: {label: string; value: number; unit: string}[];// bars, columns
+  formula?: string;                                     // "[EXPLOSIVE POWER]^1/3 ∝ [BLAST RADIUS]"
+  shockwaveLaps?: number;                               // mode globe, mặc định 3
+  sourceId: string;
 };
 ```
-Animation: màn hình bật từ một đường ngang; cột mọc lệch nhau 4 frame, số đếm lên; công thức gõ từng ký tự; `globe` cho vòng sóng chạy đủ `shockwaveLaps`. Phủ scanline và glow.
 
-### 4.5 `UnitScaleGrid` (crt) — **bắt buộc dùng `<canvas>`**
+Hành vi:
+- Màn hình bật từ một đường ngang sáng (`scaleY 0.01 → 1` trong 10 frame).
+- `bars` và `columns`: cột mọc lệch `staggerFrames`, số đếm lên bằng `interpolate`.
+- `formula`: gõ từng ký tự, mỗi ký tự 1 frame.
+- `globe`: vòng sóng chạy đúng `shockwaveLaps` vòng quanh địa cầu.
+- `blast`: vòng tròn bán kính tăng theo `^(1/3)` của sức nổ, dùng cho đối chiếu bán kính.
+- Phủ scanline (`repeating-linear-gradient`, chu kỳ 3 px) và glow (`text-shadow` 0 0 8 px cùng màu phosphor).
+
+### 5.5 `UnitScaleGrid` — skin `science_history` — **bắt buộc dùng `<canvas>`**
+
 ```ts
-type Props = {
-  unitValue: number;         // 100 → mỗi ký hiệu là 100 người
-  symbol: 'cross' | 'dot';
-  fromTotal: number;         // 6600
-  toTotal: number;           // 660000
-  legend: string;            // "† = 100 người chết"
+type UnitScaleGridProps = {
+  unitValue: number;          // 100 → mỗi ký hiệu là 100 người; 1 → mỗi chấm là một đơn vị
+  symbol: 'cross' | 'dot';    // † hoặc •
+  fromTotal: number;          // ví dụ 6600
+  toTotal: number;            // ví dụ 660000
+  legend: string;             // "† = 100 người chết"
   zoomStartFrame: Frame;
   zoomEndFrame: Frame;
+  sourceId: string;
 };
 ```
-Vẽ trong `useLayoutEffect` theo `frame`. Số ký hiệu = `Math.round(total / unitValue)`, nội suy `total` theo thang log trong khoảng zoom, ô lưới co lại để toàn bộ vừa khung. Bộ đếm hiển thị `total` làm tròn. Không tạo một node DOM cho mỗi ký hiệu.
 
-### 4.6 `LaserEvidenceBoard` (dossier)
+Quy tắc chịu tải:
+- Số ký hiệu hiển thị = `Math.round(total / unitValue)`. Với `660000 / 100` là `6600` ký hiệu, với `503` là `503` chấm.
+- Tổng số ký hiệu tối đa vẽ trong một frame: `20000`. Quá thì gộp: mỗi ô vẽ một ký hiệu đại diện cho `ceil(n / 20000)` đơn vị, và ghi chú legend.
+- Vẽ trong `useLayoutEffect` theo `frame`, một lần `ctx.clearRect` + vẽ lại mỗi frame. Không tạo node DOM cho từng ký hiệu.
+- `total` nội suy theo thang log từ `fromTotal` đến `toTotal` trong `[zoomStartFrame, zoomEndFrame]`.
+- Ô lưới co lại để toàn bộ lưới vừa khung (`cellSize = floor(min(W/cols, H/rows))`).
+- Bộ đếm hiển thị `total` làm tròn theo `toLocaleString('vi-VN')`.
+
+### 5.6 `LaserEvidenceBoard` — skin `investigation`
+
 ```ts
-type Props = {
+type LaserEvidenceBoardProps = {
   nodes: {id: string; label: string; imageSrc: string; x: Norm; y: Norm; blurEyes?: boolean}[];
   links: {from: string; to: string; color: 'red' | 'blue'; startFrame: Frame}[];
   focusNodeId?: string;
+  sourceId: string;
 };
 ```
-Animation: ảnh ghim vào lệch nhau 4 frame; tia laser vẽ trong 10 frame, có glow; camera 2.5D lướt về `focusNodeId`.
 
-### 4.7 `DroneInfraredHud` (crt)
+Hành vi:
+- Ảnh ghim vào lệch nhau `staggerFrames`, bóng đổ nhỏ.
+- Tia laser vẽ trong 10 frame bằng `stroke-dashoffset`, glow `drop-shadow` cùng màu.
+- Đỏ và xanh mang nghĩa theo `color`; khai nghĩa đó trong script trước khi dùng.
+- `blurEyes: true` đặt dải mờ ngang mắt (cấp mannequin 2 như El Mencho).
+- Camera 2.5D (`CameraRig`) lướt về `focusNodeId` trong 24 frame.
+
+### 5.7 `DroneInfraredHud` — skin `investigation`
+
 ```ts
-type Props = {
-  platformLabel: string;     // "MQ-Reaper"
+type DroneInfraredHudProps = {
+  platformLabel: string;      // "MQ-Reaper"
   footageSrc: string;
-  timecode: string;
+  timecode: string;           // "00:00:00:00"
   targets: {x: Norm; y: Norm; w: Norm; h: Norm; label: string; lockAtFrame: Frame}[];
+  sourceId: string;
 };
 ```
-Animation: ảnh đen trắng đảo kiểu hồng ngoại, rung nhẹ; khung ngắm co vào mục tiêu trong 12 frame rồi nhấp nháy. Dữ liệu dựng minh họa phải gắn `Simplified visualization`.
 
-### 4.8 `PolaroidDeskScene` (dossier, biến thể bàn gỗ)
+Hành vi:
+- Ảnh đen trắng đảo kiểu hồng ngoại (`filter: grayscale(1) invert(1)` kết hợp tint).
+- Rung nhẹ `±1 px`, nhịp ngẫu nhiên có seed.
+- Khung ngắm co vào mục tiêu trong 12 frame rồi nhấp nháy `2 Hz` sau `lockAtFrame`.
+- Luôn kèm `TopRightBadge` = `Simplified visualization` nếu footage là dựng lại.
+
+### 5.8 `PolaroidDeskScene` — skin `science_history`
+
 ```ts
-type Props = {
-  photos: {src: string; caption: string; x: Norm; y: Norm; rotationDeg: number; dropAtFrame: Frame}[];
+type PolaroidDeskSceneProps = {
+  photos: {src: string; caption: string; x: Norm; y: Norm; rotationDeg: number; dropAtFrame: Frame; sourceId: string}[];
   stamps?: {text: string; photoIndex: number; atFrame: Frame}[];
-  radioSubtitle?: {original: string; translation: string; startFrame: Frame; endFrame: Frame};
+  radioSubtitle?: {original: string; translation: string; startFrame: Frame; endFrame: Frame; language: string};
 };
 ```
-Animation: ảnh rơi xuống bàn bằng spring, bóng co lại; dấu mộc dập (scale 1.6 → 1.0) kèm rung khung 3 frame; `radioSubtitle` gõ kiểu máy chữ, phát sáng.
 
-## 5. 5 lớp overlay toàn cục
+Hành vi:
+- Ảnh rơi xuống bàn bằng `spring`, bóng đổ co lại khi chạm.
+- Dấu mộc `stamps`: `scale 1.6 → 1.0` trong 6 frame, rồi rung khung `±4 px` trong 3 frame.
+- `radioSubtitle`: chữ gõ kiểu máy đánh chữ, phát sáng amber. Dòng `original` là nguyên văn; dòng `translation` tiếng Việt hiện bên dưới.
+- Nền bàn gỗ `#2A1E16` với vân gỗ bằng gradient.
 
-Xếp từ dưới lên:
+---
+
+## 6. Năm lớp overlay toàn cục
+
+Xếp từ dưới lên. Đặt trong `remotion_kit/src/overlays/`.
 
 | # | Overlay | Vị trí | Props |
 | --- | --- | --- | --- |
-| 1 | `CensorPixelMask` | Vùng cần che | `{regions: {x,y,w,h: Norm; startFrame; endFrame}[]; pixelSize: number}` |
-| 2 | `FilmGrainOverlay` | Toàn khung | `{opacity: number /* mặc định 0.07 */; seed: string}` |
-| 3 | `SourceCitation` | Dưới trái, cách mép 48px, chữ 20px, opacity 0.75 | `{sourceId: string; text: string}` |
-| 4 | `CornerLabel` | Trên phải, cách mép 48px | `{kind: 'Simplified visualization' \| 'AD'}` |
-| 5 | `EndCreditsPanel` | Khung dọc trái, rộng 32%, nền đen 60% | `{credits: {role: string; names: string[]}[]}` |
+| 1 | `CensorPixelMask` | Vùng khai trong `sources.json` (`censor_boxes`) | `{boxes: {x,y,w,h: Norm; start: Frame; end: Frame}[]; pixelSize: number}` |
+| 2 | `FilmGrainOverlay` | Toàn khung | `{opacity: number; seed: string}` |
+| 3 | `SourceCitation` | Dưới trái, cách mép `48 px`, chữ `13 px`, opacity `0.75` | `{text: string; startFrame: Frame; endFrame: Frame}` |
+| 4 | `TopRightBadge` | Trên phải, cách mép `48 px` | `{kind: 'Simplified visualization' \| 'AD'; startFrame: Frame; endFrame: Frame}` |
+| 5 | `EndCreditsPanel` | Khung dọc bên trái, rộng `32%`, nền đen `60%` | `{roles: {role: string; roleVi: string; names: string[]}[]}` |
 
-`FilmGrainOverlay` đổi seed mỗi frame bằng `random(`${seed}-${frame}`)`.
+Ngoài năm lớp trên còn có `ForeignQuoteBubble` (mục 7), đặt trong từng shot có lời ngoại ngữ, không phải lớp toàn cục.
 
-## 6. Xuất file
+Chi tiết:
+
+- **`CensorPixelMask`:** pixelate bằng `ctx.drawImage` thu nhỏ rồi phóng lại với `imageSmoothingEnabled = false`, kích thước ô `32 px`. Bật trong khoảng `start`–`end` của từng hộp.
+- **`FilmGrainOverlay`:** nhiễu tĩnh, `opacity` trong khoảng `0.04–0.06`, mặc định `0.05`. Đổi hạt mỗi frame bằng `random(`${seed}-${frame}`)`.
+- **`SourceCitation`:** lấy `source_label` từ `sources.json`. Chữ `Inter`, màu `#FFFFFF`.
+- **`TopRightBadge`:** nền `#000000` opacity `0.6`, chữ `#FFFFFF` `13 px`, bo góc `4 px`.
+- **`EndCreditsPanel`:** hiện trong 40 frame cuối, trượt từ phải vào. Vai trò bằng `serif` tiếng Anh, tên bằng `sans`.
+
+---
+
+## 7. `ForeignQuoteBubble`
+
+Dùng khi shot có lời gốc không phải tiếng Việt.
+
+```ts
+type ForeignQuoteBubbleProps = {
+  original: string;
+  translation: string;
+  language: 'de' | 'ru' | 'es' | 'en' | string;
+  speaker: string;
+  year?: string;
+  style: 'typewriter' | 'subtitle';
+  startFrame: Frame;
+  endFrame: Frame;
+};
+```
+
+- `style: 'typewriter'`: gõ theo tốc độ giọng gốc (từ `transcript_sync` nếu có), chữ `mono`, phát sáng amber.
+- `style: 'subtitle'`: phụ đề sạch, hiện song song nguyên văn và bản dịch.
+- Khi bubble đang hiện, `ShotProps` của shot đó đặt `voMuted: true`, và pipeline giảm VO trong khoảng đó (xem spec audio).
+
+---
+
+## 8. Xuất file
 
 | Đầu ra | Đường dẫn | Định dạng |
 | --- | --- | --- |
-| Cảnh 2.5D | `04_remotion/<scene_id>.mp4` | H.264, CRF 16 |
-| Lớp overlay cả tập (nguồn, nhãn, credits) | `04_remotion/overlay.mov` | ProRes 4444 có alpha |
+| Shot 2.5D | `04_remotion/<shot_id>.mp4` | H.264, CRF 16, `yuv420p` |
+| Lớp overlay toàn tập | `04_remotion/overlay.mov` | ProRes 4444, có alpha |
+| Video đã ghép cho master | `04_remotion/out.mp4` | H.264, CRF 16 (đầu vào `master_assemble.py`) |
+
+Lệnh render overlay có alpha:
 
 ```powershell
-npx remotion render <CompositionId> overlay.mov --codec=prores --prores-profile=4444 --image-format=png --pixel-format=yuva444p10le
+npx remotion render overlay overlay.mov --codec=prores --prores-profile=4444 --pixel-format=yuva444p10le
 ```
+
+Lệnh render một shot 2.5D:
+
+```powershell
+npx remotion render <CompositionId> ..\..\episodes\<tập>\04_remotion\<shot_id>.mp4 --codec=h264 --crf=16
+```
+
+Composition id bằng `shot_id` (ví dụ `s003`).

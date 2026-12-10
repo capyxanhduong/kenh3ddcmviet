@@ -1,47 +1,72 @@
-# CLAUDE.md — quy tắc vận hành repo kenh3ddcmviet
+# CLAUDE.md — luật vận hành repo kenh3ddcmviet
 
-Hệ thống sản xuất phim tài liệu điều tra 3D tiếng Việt, 12–18 phút mỗi tập.
-Máy: i5-14400F, RTX 5060 Ti **8GB VRAM**, **16GB RAM**, Windows.
+Hệ thống sản xuất phim tài liệu điều tra 3D tiếng Việt, 12–18 phút mỗi tập, xem "giờ cơm".
+Máy: Intel i5-14400F, RTX 5060 Ti **8 GB VRAM**, **16 GB RAM**, Windows 11.
+Stack: Blender 5.3 (Eevee), Remotion (2.5D), Whisper (word timestamps), FFmpeg (mix và master).
 
-## Bắt buộc
+Các luật dưới đây là bắt buộc. Nếu yêu cầu của người dùng mâu thuẫn với luật, hỏi lại trước khi làm.
 
-1. **Đọc `core/STYLE_BIBLE.md` trước** mọi việc sản xuất.
-2. **Chỉ load đúng skill của khâu đang làm** để tiết kiệm quota. Không đọc cả 5 skill, không đọc cả `research/` nếu việc không cần.
-3. **Không render Cycles.** Chỉ Eevee. Máy 8GB VRAM.
-4. **Mọi asset và tư liệu phải có entry trong `sources.json`** trước khi đưa vào cảnh. Thiếu giấy phép thì ghi `"license": "TODO"` và báo cho người dùng, không đoán.
-5. Không hạ samples, độ phân giải hay fps để render nhanh hơn nếu chưa hỏi.
-6. Không bịa số liệu, trích dẫn, ngày tháng. Chưa có nguồn thì đánh dấu `[CẦN NGUỒN]`.
+---
 
-## Chọn skill theo khâu
+## 1. Đọc trước khi làm
 
-| Khâu | Skill | Chỉ cần đọc thêm |
-| --- | --- | --- |
-| Viết kịch bản, storyboard | `script-architect` | `research/04_pacing_and_script_patterns.md` |
-| Dựng cảnh `[3D]` | `blender-shot-builder` | `core/BLENDER_EEVEE_SPEC.md` |
-| Làm cảnh `[2.5D]`, overlay | `remotion-25d-composer` | `core/REMOTION_25D_SPEC.md` |
-| Đồng bộ giọng, SFX | `audio-whisper-sync` | `core/AUDIO_AND_SYNC_SPEC.md` |
-| Ghép bản master | `master-assembler` | `core/AUDIO_AND_SYNC_SPEC.md` mục 5 |
+1. **Luôn đọc `core/STYLE_BIBLE.md` trước** mọi việc sản xuất (kịch bản, dựng cảnh, đồ họa, âm thanh, master).
+2. Đọc thêm đúng file spec của khâu đang làm. Bảng ở mục 3.
+3. Không đọc toàn bộ `research/` nếu không cần. Các file research là tham chiếu, không phải đầu vào của pipeline.
 
-Làm việc với tư liệu thì đọc `core/COMPLIANCE_AND_CITATIONS.md`.
+## 2. Tiết kiệm quota: chỉ load một skill
 
-## Quy trình một tập
+Mỗi lần chỉ load **đúng một** skill trong `.claude/skills/` ứng với khâu đang làm. Không load cả năm skill cùng lúc. Khi chuyển khâu, load skill mới; không cần giữ skill cũ trong ngữ cảnh.
 
-```powershell
-Copy-Item -Recurse episodes/ep00_template episodes/ep01_ten_tap
-```
+| Khâu | Skill |
+| --- | --- |
+| Viết kịch bản, storyboard, sources | `script-architect` |
+| Dựng shot 3D | `blender-shot-builder` |
+| Dựng shot 2.5D và overlay | `remotion-25d-composer` |
+| Căn giọng, SFX cue | `audio-whisper-sync` |
+| Chuẩn hóa tư liệu, ghép master | `master-assembler` |
 
-Sau đó sửa `episode_id` trong 3 file JSON, rồi:
+## 3. Spec theo khâu
 
-1. `01_script/`: `script.md`, `storyboard.json`, `sources.json`, `credits.json`
-2. Thu giọng → `02_audio/vo.wav`
-3. `python pipeline/whisper_to_sync.py episodes/ep01_ten_tap`
-4. Render 3D → `03_blender/renders/<scene_id>/`
-5. Render 2.5D → `04_remotion/<scene_id>.mp4`, overlay → `04_remotion/overlay.mov`
-6. `python pipeline/archival_prep.py episodes/ep01_ten_tap`
-7. `python pipeline/master_assemble.py episodes/ep01_ten_tap` → `05_master/`
+| Khâu | File spec |
+| --- | --- |
+| Phong cách, tỷ lệ 75/25, nhân vật | `core/STYLE_BIBLE.md` |
+| Blender, Eevee, rig, camera | `core/BLENDER_EEVEE_SPEC.md` |
+| Remotion, component, overlay | `core/REMOTION_25D_SPEC.md` |
+| Audio, Whisper, SFX, loudness | `core/AUDIO_AND_SYNC_SPEC.md` |
+| Nguồn, che nội dung, credits | `core/COMPLIANCE_AND_CITATIONS.md` |
+| Nhịp kịch bản | `research/04_pacing_and_script_patterns.md` |
 
-## Quy ước
+## 4. Quy tắc render
 
-- Scene id: `s001`, `s002`… không đổi sau khi đã render.
-- Đường dẫn trong JSON là tương đối so với thư mục tập.
-- File media và đầu ra render không commit (đã có trong `.gitignore`).
+1. **Không render Cycles.** Chỉ Eevee (`BLENDER_EEVEE`). Cycles làm tràn 8 GB VRAM.
+2. **Không hạ chất lượng để nhanh hơn.** Không giảm samples dưới `32`, không giảm độ phân giải, fps, hay tile size đã ghi trong spec. Muốn đánh đổi thì hỏi chủ kênh trước.
+3. Tăng tốc bằng cách chạy song song, tối đa **2 tiến trình Blender** cùng lúc.
+4. Mỗi shot 3D phải có **chuyển động camera** (`dolly_in`, `dolly_out` hoặc `orbit`). Không tạo shot đứng yên.
+5. Mỗi shot 3D phải có đúng **một** trong ba rig (`RIG_A_CHIAROSCURO`, `RIG_B_RED_BLUE`, `RIG_C_COLD_WAR`).
+6. Trước khi render cả shot, xem still ở frame giữa và báo người dùng nếu có lỗi.
+
+## 5. Tư liệu và nguồn
+
+1. **Mọi asset và tư liệu phải có entry trong `sources.json`** trước khi đưa vào cảnh. Kể cả SFX, nhạc, font, texture.
+2. Không để `license` là `TODO`, `UNKNOWN` hoặc rỗng. Nếu chưa biết giấy phép, ghi rõ với người dùng và dừng việc đó; không đoán.
+3. Số liệu, trích dẫn, ngày tháng phải có `source_id`. Chưa có nguồn thì ghi `[CẦN NGUỒN]` trong kịch bản và không dùng đến khi có nguồn.
+4. Tư liệu có bạo lực hoặc người chưa đồng ý: `needs_censor: true` và phải có `censor_boxes` không rỗng. Pipeline từ chối nếu thiếu.
+
+## 6. Kiểm tra trước khi commit
+
+Mỗi khâu kết thúc phải kiểm tra trước khi commit:
+
+1. JSON hợp lệ: `python -m json.tool <file>` không báo lỗi.
+2. Python biên dịch được: `python -m py_compile pipeline/*.py`.
+3. Skill có frontmatter `name` trùng tên thư mục và có `description`.
+4. Không có placeholder sơ sài (`TODO`, `TBD`, `...`) trong file đã hoàn thành.
+5. `git status` không có file media nặng (`.mp4`, `.wav`, `.mov`, `.blend1`, `.exr`); `.gitignore` đã chặn.
+
+## 7. Quy ước
+
+- Scene (shot) id: `s001`, `s002`… Không đổi sau khi đã render.
+- Source id: `src001`, `src002`… Duy nhất trong tập.
+- Mọi đường dẫn trong JSON là tương đối so với thư mục tập (`episodes/<tập>/`).
+- Tên skin, rig, chuyển cảnh, component: dùng đúng tên trong `core/`. Không tự đặt tên mới.
+- Tập mới: sao chép `episodes/ep00_template/` thành `episodes/ep01_<tên>/`, sửa `episode_id` trong mọi file JSON.

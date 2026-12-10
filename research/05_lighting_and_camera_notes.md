@@ -1,39 +1,86 @@
 # Ánh sáng, camera, chuyển cảnh
 
-## 3 Lighting Rig
+Thông số Blender cụ thể (công suất, vị trí đèn) nằm ở `core/BLENDER_EEVEE_SPEC.md`. File này giải thích **chọn cái gì và vì sao**.
 
-| Rig ID | Nguồn | Màu | Dùng khi |
+## 1. Ba Lighting Rig
+
+| ID | Tên | Nguồn tham chiếu | Công thức | Cảm giác |
+| --- | --- | --- | --- | --- |
+| `RIG_A_CHIAROSCURO` | Chiaroscuro | Heydrich | Một key cứng + rim sắc + volumetric fog, không fill | Bí mật, định mệnh, lịch sử |
+| `RIG_B_RED_BLUE` | Dual-color | El Mencho (`part_005 00:08`, `part_011 01:01`) | Rim đỏ `#FF1E2D` đối xanh dương `#0066FF` | Xung đột, truy đuổi, hai phe |
+| `RIG_C_COLD_WAR` | Cold War | Biggest Nuke (`part_003`) | Đèn bàn `2700K–3200K` đối ánh lạnh `6500K+` | Quyền lực, tính toán, phòng kín |
+
+### Chọn rig theo nội dung
+
+| Nội dung shot | Rig |
+| --- | --- |
+| Một người một mình trước quyết định | A |
+| Đạo cụ định mệnh (thuốc, radio, thư) | A |
+| Đột kích, đấu súng, đối đầu | B |
+| Phòng điều khiển, giám sát | B |
+| Họp kín, ra lệnh, ký văn bản | C |
+| Phòng thí nghiệm, kỹ thuật | C |
+
+Trong một tập, rig A là phần lớn của khối 25% cổ điển; rig B và C thuộc khối 75% hiện đại.
+
+## 2. Micro-Set `1–2m²`
+
+Chỉ dựng phần ống kính thấy: một góc bàn, một đoạn tường, một mảng đường.
+
+Lý do:
+- **VRAM.** 8GB chứa thoải mái một set nhỏ với texture tốt, không chứa nổi cả tòa nhà.
+- **Tốc độ.** Ít hình học, ít bóng đổ.
+- **Thẩm mỹ.** DOF nông xóa phần xa, nên chi tiết ở đó vô ích.
+
+Công thức một set: 1 vật hero + 3–7 đạo cụ phụ + sàn + tối đa 2 mảng tường + 1 rig.
+
+## 3. Ống kính và độ sâu trường ảnh
+
+| Loại shot | Tiêu cự | Khẩu | Ghi chú |
 | --- | --- | --- | --- |
-| `RIG_A_RED_BLUE` | El Mencho | Đỏ `#FF1E2D` vs xanh dương `#0066FF` | Xung đột, truy bắt, hai phe |
-| `RIG_B_WARM_COLD` | Biggest Nuke | Đèn bàn `2700K–3200K` vs ánh lạnh `6500K+` | Phòng họp, quyết định chính trị, phòng thí nghiệm |
-| `RIG_C_CHIAROSCURO` | Heydrich | Một nguồn cứng, rim sắc, volumetric fog | Lịch sử, âm mưu, khoảnh khắc cá nhân |
+| Cận mặt | 85mm | `f/1.8–f/2.0` | Lấy nét vào mắt |
+| Cận đạo cụ / bàn tay | 65–85mm | `f/1.8–f/2.2` | Hậu cảnh tan hẳn |
+| Bán thân | 50–65mm | `f/2.0–f/2.8` | |
+| Cảnh phòng | 24–35mm | `f/2.8` | Thấy bố cục không gian |
 
-Thông số dựng cụ thể nằm ở `core/BLENDER_EEVEE_SPEC.md`.
+Quy tắc: `50–85mm` cho cận cảnh, `24–35mm` cho cảnh phòng, khẩu luôn trong `f/1.8–f/2.8`.
 
-## Camera
+## 4. Camera luôn chuyển động
 
-- **Luôn chuyển động chậm**: dolly hoặc orbit. Không có shot 3D đứng yên.
-- Depth of field `f/1.8–f/2.8`, lấy nét vào đạo cụ hoặc đầu nhân vật.
+Không có shot 3D đứng yên. Chuyển động chậm đến mức người xem cảm thấy chứ không để ý.
 
-| Chuyển động | Biên độ cho shot 4–7s | Dùng khi |
+| Kiểu | Biên độ | Dùng khi |
 | --- | --- | --- |
-| Dolly in | Tiến 5–12% khoảng cách tới chủ thể | Tăng căng thẳng, lộ chi tiết |
-| Dolly out | Lùi 5–12% | Lộ quy mô, cô lập nhân vật |
-| Orbit | Xoay 6–15° quanh chủ thể | Cảnh đối thoại, đạo cụ |
+| `dolly_in` | `0.1–0.3m` trong 5 giây | Tăng căng thẳng, lộ chi tiết |
+| `dolly_out` | `0.1–0.3m` trong 5 giây | Lộ bối cảnh, cô lập nhân vật |
+| `orbit` | `3°–8°` | Đạo cụ, nhân vật ngồi, tạo parallax |
 
-Biên độ trong bảng là giá trị khởi điểm của repo, chỉnh sau khi xem render thử.
+Shot dài hoặc ngắn hơn 5 giây thì co giãn biên độ dolly theo tỷ lệ để vận tốc giữ nguyên (`0.02–0.06 m/s`). Nội suy tuyến tính, chuyển động đã bắt đầu từ frame đầu và chưa dừng ở frame cuối, nên cắt cảnh không bị khựng.
 
-## Physical 3D Wipes
+## 5. Bốn kỹ thuật Physical 3D Wipe / Map-to-3D
 
-Chuyển cảnh bằng **vật thể có thật trong cảnh**, không dùng hiệu ứng wipe phẳng.
+Chuyển cảnh bằng **vật có thật trong thế giới phim**.
 
-| `transition_in` | Mô tả | Nguồn |
-| --- | --- | --- |
-| `double_door` | Cửa đôi xanh đóng ngang che hangar | Biggest Nuke |
-| `tv_zoom` | Zoom vào TV cổ, sang đoạn `AD` | Biggest Nuke |
-| `studio_zoom` | Zoom vào phòng thu âm, sang đoạn `AD` | El Mencho |
-| `light_slat` | Thanh chắn ánh sáng quét ngang khung | Heydrich |
-| `map_to_street` | Zoom từ bản đồ đen trắng xuống đường phố | Heydrich |
-| `cut` | Cắt thẳng (mặc định) | — |
+### 5.1 `door_wipe` — cửa đóng
+- Tham chiếu: cửa đôi giấy tường xanh ở Kremlin che hangar tên lửa (Biggest Nuke, `part_001 00:02`–`00:04`).
+- Cách dựng: hai mesh cửa sát camera, trượt hoặc khép vào giữa trong khoảng 2 giây. Shot sau mở đầu ở nơi mới.
+- SFX: `heavy_door_slam`.
+
+### 5.2 `light_slat` — thanh chắn ánh sáng
+- Tham chiếu: Heydrich, `part_000`–`part_005`.
+- Cách dựng: dải tối hoặc dải sáng quét ngang khung trong 10–15 frame; đổi cảnh lúc dải che kín nhất.
+- SFX: `slat_whoosh`.
+
+### 5.3 `zoom_into_object` — chui vào vật thể
+- Tham chiếu: zoom vào TV cổ sang quảng cáo `odoo` (Biggest Nuke, `part_002 01:24`); zoom vào phòng thu sang quảng cáo `Zocdoc` (El Mencho, `part_002 01:15`).
+- Cách dựng: dolly nhanh dần tới màn hình hoặc cửa kính cho đến khi nó lấp đầy khung, cắt vào nội dung bên trong.
+- SFX: `tv_static_zoom`.
+
+### 5.4 `map_to_3d` — từ bản đồ xuống mặt đất
+- Tham chiếu: từ bản đồ đen trắng xuống đường phố Prague (Heydrich, `part_005`).
+- Cách dựng: bản đồ 2.5D phóng vào tọa độ; shot 3D bắt đầu top-down, hạ và ngẩng camera. Khớp tâm khung giữa hai shot.
+- SFX: `dive_whoosh`.
+
+Ngoài bốn loại trên, mặc định là `cut`. Dùng tối đa khoảng một wipe mỗi phút để chúng còn gây chú ý.
 
 Asset dùng lại đặt trong `blender_kit/transitions/`.
