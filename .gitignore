@@ -34,3 +34,6 @@ episodes/*/archival/*
 .DS_Store
 Thumbs.db
 .env
+
+# Asset 3D t?i v? (không commit; ghi ngu?n vào sources.json)
+blender_kit/assets/

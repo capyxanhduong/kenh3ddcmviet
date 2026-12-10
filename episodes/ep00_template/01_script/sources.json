@@ -65,6 +65,76 @@
       "clip_duration_sec": 4.0,
       "sensitivity": "none",
       "notes": ""
+    },
+    {
+      "id": "src005",
+      "type": "3d_asset",
+      "file": "blender_kit/assets/polyhaven/wooden_table_02/wooden_table_02_2k.gltf",
+      "source_label": "Wooden Table 02 (Poly Haven), glTF 2K",
+      "url": "https://polyhaven.com/a/wooden_table_02",
+      "accessed": "2026-12-10",
+      "license": "CC0",
+      "needs_censor": false,
+      "censor_boxes": [],
+      "top_right_badge": null,
+      "sensitivity": "none",
+      "notes": "Poly Haven, CC0 (polyhaven.com/license). Đã tải bản 2K ngày 2026-12-10. Không cần ghi công."
+    },
+    {
+      "id": "src006",
+      "type": "3d_asset",
+      "file": "blender_kit/assets/polyhaven/modern_arm_chair_01/modern_arm_chair_01_2k.gltf",
+      "source_label": "Modern Arm Chair 01 (Poly Haven), glTF 2K",
+      "url": "https://polyhaven.com/a/modern_arm_chair_01",
+      "accessed": "2026-12-10",
+      "license": "CC0",
+      "needs_censor": false,
+      "censor_boxes": [],
+      "top_right_badge": null,
+      "sensitivity": "none",
+      "notes": "Poly Haven, CC0 (polyhaven.com/license). Đã tải bản 2K ngày 2026-12-10. Không cần ghi công."
+    },
+    {
+      "id": "src007",
+      "type": "3d_asset",
+      "file": "blender_kit/assets/polyhaven/herringbone_parquet/herringbone_parquet_Diffuse_2k.jpg",
+      "source_label": "Herringbone Parquet (Poly Haven), diffuse/normal/ARM 2K",
+      "url": "https://polyhaven.com/a/herringbone_parquet",
+      "accessed": "2026-12-10",
+      "license": "CC0",
+      "needs_censor": false,
+      "censor_boxes": [],
+      "top_right_badge": null,
+      "sensitivity": "none",
+      "notes": "Poly Haven, CC0 (polyhaven.com/license). Đã tải bản 2K ngày 2026-12-10. Không cần ghi công."
+    },
+    {
+      "id": "src008",
+      "type": "3d_asset",
+      "file": "blender_kit/assets/polyhaven/cobblestone_floor_06/cobblestone_floor_06_Diffuse_2k.jpg",
+      "source_label": "Cobblestone Floor 06 (Poly Haven), diffuse/normal/ARM 2K",
+      "url": "https://polyhaven.com/a/cobblestone_floor_06",
+      "accessed": "2026-12-10",
+      "license": "CC0",
+      "needs_censor": false,
+      "censor_boxes": [],
+      "top_right_badge": null,
+      "sensitivity": "none",
+      "notes": "Poly Haven, CC0 (polyhaven.com/license). Đã tải bản 2K ngày 2026-12-10. Không cần ghi công."
+    },
+    {
+      "id": "src009",
+      "type": "3d_asset",
+      "file": "blender_kit/assets/polyhaven/kloppenheim_07_puresky/kloppenheim_07_puresky_2k.hdr",
+      "source_label": "Kloppenheim 07 Pure Sky (Poly Haven), HDRI 2K",
+      "url": "https://polyhaven.com/a/kloppenheim_07_puresky",
+      "accessed": "2026-12-10",
+      "license": "CC0",
+      "needs_censor": false,
+      "censor_boxes": [],
+      "top_right_badge": null,
+      "sensitivity": "none",
+      "notes": "Poly Haven, CC0 (polyhaven.com/license). Đã tải bản 2K ngày 2026-12-10. Không cần ghi công."
     }
   ]
 }
