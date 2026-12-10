@@ -35,7 +35,7 @@ Mỗi lần chỉ load **đúng một** skill trong `.claude/skills/` ứng vớ
 | --- | --- |
 | Phong cách, tỷ lệ 75/25, nhân vật | `core/STYLE_BIBLE.md` |
 | Thông số khóa chống lỗi, Smoke Test | `core/ERROR_PREVENTION_MATRIX.md` |
-| Blender, Eevee, rig, camera | `core/BLENDER_EEVEE_SPEC.md` |
+| Blender, Eevee, look preset, camera | `core/BLENDER_EEVEE_SPEC.md` |
 | Remotion, component, overlay | `core/REMOTION_25D_SPEC.md` |
 | Audio, Whisper, SFX, loudness | `core/AUDIO_AND_SYNC_SPEC.md` |
 | Nguồn, che nội dung, credits | `core/COMPLIANCE_AND_CITATIONS.md` |
@@ -48,8 +48,8 @@ Mỗi lần chỉ load **đúng một** skill trong `.claude/skills/` ứng vớ
 2. **Không hạ chất lượng để nhanh hơn.** Samples khóa ở `32`; không giảm thấp hơn, không giảm độ phân giải, fps, hay tile size đã ghi trong spec. Muốn đánh đổi thì hỏi chủ kênh trước.
 3. Tăng tốc bằng cách chạy song song, tối đa **2 tiến trình Blender** cùng lúc.
 4. Mỗi shot 3D phải có **chuyển động camera** (`dolly_in`, `dolly_out` hoặc `orbit`). Không tạo shot đứng yên.
-5. Mỗi shot 3D phải có đúng **một** trong ba rig (`RIG_A_CHIAROSCURO`, `RIG_B_RED_BLUE`, `RIG_C_COLD_WAR`).
-6. Trước khi render cả shot, xem still ở frame giữa và báo người dùng nếu có lỗi.
+5. Mỗi shot 3D phải có đúng **một** `look_preset` (định nghĩa trong `blender_kit/look.py`) và một `scene_mode` khớp với mode của preset. Ba rig cũ `RIG_A/B/C` đã bỏ, không dùng lại.
+6. **Bắt buộc `--still` trước.** Render still frame giữa, xem và báo người dùng. Chưa duyệt still thì không render MP4 đầy đủ.
 7. Trước khi render full tập, chạy **Smoke Test 10 giây** (`core/ERROR_PREVENTION_MATRIX.md` mục 6) và đạt mọi tiêu chí.
 
 ## 5. Tư liệu và nguồn
@@ -75,7 +75,7 @@ Mỗi khâu kết thúc phải kiểm tra trước khi commit:
 - Scene (shot) id: `s001`, `s002`… Không đổi sau khi đã render.
 - Source id: `src001`, `src002`… Duy nhất trong tập.
 - Mọi đường dẫn trong JSON là tương đối so với thư mục tập (`episodes/<tập>/`).
-- Tên skin, rig, chuyển cảnh, component: dùng đúng tên trong `core/`. Không tự đặt tên mới.
+- Tên skin, look preset, chuyển cảnh, component: dùng đúng tên trong `core/` và `blender_kit/look.py`. Không tự đặt tên mới.
 - Tập mới: `python pipeline/new_episode.py ep01` (hoặc `ep01_<tên>`). Không sao chép tay.
 
 ## 8. Thứ tự làm một tập

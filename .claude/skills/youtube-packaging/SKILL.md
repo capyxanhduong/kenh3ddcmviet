@@ -49,7 +49,7 @@ Skill này chỉ soạn nội dung. **Không tự đăng video, không tự đ�
   1. **Một chủ thể**: mannequin hoặc vật thể, chiếm khoảng 40–60% khung.
   2. **Một chi tiết tương phản**: vật đỏ trên nền lạnh, cái bóng quá lớn, một điểm khoanh trên bản đồ.
   3. **Chữ (tùy chọn)**: tối đa **2–4 chữ** cỡ lớn, không lặp lại title.
-- Phối màu chọn một: **Chiaroscuro** (`RIG_A_CHIAROSCURO`, một nguồn sáng cứng, nền đen) hoặc **Đỏ/Xanh** (`RIG_B_RED_BLUE`, `#FF1E2D` và `#0066FF`).
+- Phối màu chọn một: **Chiaroscuro** (`warm_investigation`, một nguồn sáng cứng, nền đen) hoặc **Đỏ/Xanh** (`red_blue_tension`, `#FF1E2D` và `#0066FF`).
 - YouTube có nền trắng và nền gần đen: chủ thể phải có viền sáng (rim) để không chìm ở nền tối.
 - Khung `1280x720`. Chừa góc dưới phải trống (YouTube đè thời lượng lên đó).
 - Không dùng ảnh nạn nhân, máu, hay gương mặt người thật.

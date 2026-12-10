@@ -50,11 +50,11 @@ Không kích hoạt cho việc dựng hình, căn giọng hay master. Các việ
    - Không quá 3 shot cùng loại liên tiếp.
    - Mỗi 2–3 phút có một khoảng lặng, đặt sau con số lớn hoặc trước cú lật.
    - Shot 2.5D chọn `component` trong 8 component của `core/REMOTION_25D_SPEC.md` mục 5 và `skin` (`investigation` hoặc `science_history`).
-   - Shot 3D khai báo `lighting_rig`, `character_level`, `camera_motion` đúng dải trong `core/BLENDER_EEVEE_SPEC.md`.
+   - Shot 3D khai báo `look_preset`, `character_level`, `camera_motion` đúng dải trong `core/BLENDER_EEVEE_SPEC.md`.
 
 5. **Ràng buộc tỷ lệ.**
    - Mannequin cấp 3 (`character_level: 3`): tối đa 3 shot mỗi tập. Chọn: Hook (nếu có), bước ngoặt, cao trào kết.
-   - Tỷ lệ `RIG_A_CHIAROSCURO` trên tổng thời lượng shot 3D: trong khoảng 22–28%.
+   - Tỷ lệ `warm_investigation` trên tổng thời lượng shot 3D: trong khoảng 22–28%.
    - Chuyển cảnh không phải `cut`: không quá một cái mỗi phút.
 
 6. **Viết `script.md`.** Mỗi đoạn mở bằng `**[sXXX] TAG · thời lượng**`, rồi lời đọc. Lời đọc của shot có `vo_cue` phải **giống hệt** `vo_cue` trong storyboard. Dùng đúng tên nhân vật và tên địa danh giống nhau xuyên suốt.
@@ -79,7 +79,7 @@ Không kích hoạt cho việc dựng hình, căn giọng hay master. Các việ
          "duration_sec": 5.5,
          "vo_cue": "…",
          "shot_description": "…",
-         "lighting_rig": "RIG_A_CHIAROSCURO",
+         "look_preset": "warm_investigation",
          "character_level": 1,
          "mannequin_tone": "grey",
          "camera_motion": {"type": "dolly_in", "amount": 0.2, "lens_mm": 65, "fstop": 2.2},
@@ -93,7 +93,7 @@ Không kích hoạt cho việc dựng hình, căn giọng hay master. Các việ
    ```
 
    Trường theo loại:
-   - `3D`: `lighting_rig`, `character_level` (1, 2, 3 hoặc `null`), `camera_motion`. Cấp 2 thêm `identity_marker` (`glasses`, `hair`, `tie`, `blur_strip`).
+   - `3D`: `look_preset`, `character_level` (1, 2, 3 hoặc `null`), `camera_motion`. Cấp 2 thêm `identity_marker` (`glasses`, `hair`, `tie`, `blur_strip`).
    - `2.5D`: `component`, `skin`, `props`.
    - `ARCHIVAL`: `source_id` trỏ tới `src` có `archival_*` trong `sources.json`.
    - `transition_in`: `cut`, `door_wipe`, `light_slat`, `zoom_into_object`, `map_to_3d`.
@@ -118,7 +118,7 @@ Trong `episodes/<tập>/01_script/`:
 - `storyboard.json`: đúng cấu trúc ở bước 7.
 - `sources.json`: đúng schema ở `core/COMPLIANCE_AND_CITATIONS.md` mục 1.
 
-Báo cho người dùng: tổng số từ, tổng số shot theo loại, tỷ lệ `RIG_A` và số shot cấp 3, và danh sách `[CẦN NGUỒN]` còn lại.
+Báo cho người dùng: tổng số từ, tổng số shot theo loại, tỷ lệ `warm_investigation` và số shot cấp 3, và danh sách `[CẦN NGUỒN]` còn lại.
 
 ## Checklist tự kiểm tra
 
@@ -127,8 +127,8 @@ Báo cho người dùng: tổng số từ, tổng số shot theo loại, tỷ l�
 - [ ] Mỗi `vo_cue` khớp chính xác đoạn trong `script.md`.
 - [ ] Mỗi `source_id` trong storyboard có entry trong `sources.json`, và không còn `license` là `TODO`, `UNKNOWN` hoặc rỗng.
 - [ ] `character_level: 3` không quá 3 shot.
-- [ ] Tỷ lệ `RIG_A` trong khoảng 22–28% thời lượng shot 3D.
+- [ ] Tỷ lệ `warm_investigation` trong khoảng 22–28% thời lượng shot 3D.
 - [ ] Mỗi 2–3 phút có khoảng lặng; khoảng lặng là shot có `vo_cue: ""`.
-- [ ] Mọi shot 3D có `camera_motion` và `lighting_rig` hợp lệ.
+- [ ] Mọi shot 3D có `camera_motion` và `look_preset` hợp lệ.
 - [ ] Không có `[CẦN NGUỒN]` nằm trong `vo_cue`.
 - [ ] Cả hai file JSON qua `python -m json.tool`.

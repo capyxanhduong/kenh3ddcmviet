@@ -42,9 +42,9 @@ Chọn bản dài từ 1 phút trở lên, không có giọng người nghe rõ.
 
 | # | Tên file | Từ khóa Pixabay | Cần nghe thế nào | Dùng ở |
 | --- | --- | --- | --- | --- |
-| 20 | `amb_dark_room.mp3` | `dark room tone ambience` | Tiếng phòng kín, trầm, đều | Cảnh 3D `RIG_A_CHIAROSCURO`, `RIG_C_COLD_WAR` trong nhà |
+| 20 | `amb_dark_room.mp3` | `dark room tone ambience` | Tiếng phòng kín, trầm, đều | Cảnh 3D `warm_investigation`, `modern_teal` trong nhà |
 | 21 | `amb_night_wind.mp3` | `night wind ambience` | Gió đêm, thỉnh thoảng côn trùng | Cảnh 3D ngoài trời, rừng núi, đường phố vắng |
-| 22 | `amb_control_room.mp3` | `control room ambience` | Quạt máy, thiết bị, bộ đàm rất xa | Cảnh 3D `RIG_B_RED_BLUE` phòng điều khiển, `DroneInfraredHud` |
+| 22 | `amb_control_room.mp3` | `control room ambience` | Quạt máy, thiết bị, bộ đàm rất xa | Cảnh 3D `red_blue_tension` phòng điều khiển, `DroneInfraredHud` |
 
 ## Nhóm 3 — `audio_kit/music_stems/` (3 file)
 

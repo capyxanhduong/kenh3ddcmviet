@@ -16,14 +16,14 @@ Không kích hoạt cho shot 2.5D (dùng `remotion-25d-composer`) hay việc gh�
 ## File cần đọc trước
 
 0. `core/ERROR_PREVENTION_MATRIX.md`: bắt buộc đọc trước khi sinh hoặc sửa code.
-1. `core/BLENDER_EEVEE_SPEC.md`: cấu hình Eevee, ngân sách tài nguyên, micro-set, ba cấp mannequin, camera, ba rig.
-2. `research/05_lighting_and_camera_notes.md`: chọn rig theo nội dung.
+1. `core/BLENDER_EEVEE_SPEC.md`: cấu hình Eevee, ngân sách tài nguyên, micro-set, ba cấp mannequin, camera, look preset (`blender_kit/look.py`).
+2. `research/05_lighting_and_camera_notes.md`: chọn look preset theo nội dung.
 3. Shot cần dựng trong `episodes/<tập>/01_script/storyboard.json`.
 
 ## Quy trình thực hiện từng bước
 
 1. **Đọc shot.** Mở `storyboard.json`, tìm shot có `type: "3D"`. Kiểm tra đủ các trường:
-   - `lighting_rig`: một trong `RIG_A_CHIAROSCURO`, `RIG_B_RED_BLUE`, `RIG_C_COLD_WAR`.
+   - `look_preset`: một trong `warm_investigation`, `red_blue_tension`, `modern_teal`.
    - `character_level`: `1`, `2`, `3` hoặc `null`.
    - Nếu cấp 2: `identity_marker` là `glasses`, `hair`, `tie` hoặc `blur_strip`.
    - `camera_motion`: `type` là `dolly_in`, `dolly_out` hoặc `orbit`; `amount` là `0.1–0.3` (m) với dolly, `3–8` (độ) với orbit; `lens_mm` trong 24–85; `fstop` trong 1.8–2.8.
@@ -33,7 +33,7 @@ Không kích hoạt cho shot 2.5D (dùng `remotion-25d-composer`) hay việc gh�
    - Kiểm tra tập chưa có quá 3 shot cấp 3.
    - Asset `blender_kit/characters/face_closeup.blend` phải có object tên `Face`. Chưa có thì **dừng và báo người dùng**: script không thay bằng mannequin.
 
-3. **Render still trước.** Luôn render still để kiểm tra trước khi render chuỗi:
+3. **Render still trước (bắt buộc).** Không render MP4 khi chưa duyệt still:
 
    ```powershell
    & "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup --python blender_kit/scripts/build_shot.py -- --episode episodes/<tập> --shot <shot_id> --still
@@ -42,7 +42,7 @@ Không kích hoạt cho shot 2.5D (dùng `remotion-25d-composer`) hay việc gh�
    Mở `episodes/<tập>/03_blender/renders/<shot_id>/_still.png` và kiểm tra:
    - Chủ thể trong khung, không bị cắt mép.
    - Không có vật nào xuyên nhau.
-   - Đúng một rig đang bật (nhìn màu ánh sáng).
+   - Đúng một look_preset; màu đèn và world khớp preset.
    - Vùng nét nằm trên chủ thể.
 
 4. **Render đầy đủ.** Chỉ khi still đạt:
@@ -56,7 +56,7 @@ Không kích hoạt cho shot 2.5D (dùng `remotion-25d-composer`) hay việc gh�
    - Tối đa **2** tiến trình Blender cùng lúc. Không chạy thêm.
    - Không giảm samples, độ phân giải hay fps để nhanh hơn.
 
-5. **Thêm asset khi cần.** Đặt `.blend` vào `blender_kit/characters/`, `blender_kit/micro_sets/`, `blender_kit/transitions/` hoặc `blender_kit/lighting_rigs/`. Ghi nguồn asset vào `sources.json` với `type: "3d_asset"` và `license` thật.
+5. **Thêm asset khi cần.** Đặt `.blend` vào `blender_kit/characters/`, `blender_kit/micro_sets/`, `blender_kit/transitions/` hoặc `blender_kit/look_presets/`. Ghi nguồn asset vào `sources.json` với `type: "3d_asset"` và `license` thật.
 
 6. **Báo cáo.** Cho người dùng: shot nào đã render, số frame, đường dẫn file, cảnh báo nếu có.
 
@@ -69,7 +69,7 @@ Không kích hoạt cho shot 2.5D (dùng `remotion-25d-composer`) hay việc gh�
 
 ## Checklist tự kiểm tra
 
-- [ ] Shot có `type: "3D"`, rig nằm trong ba rig hợp lệ.
+- [ ] Shot có `type: "3D"`; `scene_mode` và `look_preset` hợp lệ và khớp nhau.
 - [ ] `camera_motion` nằm trong dải; có chuyển động (không đứng yên).
 - [ ] Cấp 2 có `identity_marker`; cấp 3 có asset `Face`.
 - [ ] Đã xem still và đạt cả bốn điểm ở bước 3.

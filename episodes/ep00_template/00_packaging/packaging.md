@@ -22,7 +22,7 @@ Lý do chọn: phương án 1 nêu đúng câu hỏi trung tâm mà video trả 
 | Chi tiết tương phản | Dải niêm phong đỏ `#D92B2B` chạy chéo trên cánh cửa |
 | Chữ (tối đa 2–4 chữ) | AI KÝ LỆNH? |
 
-- Phối màu: Chiaroscuro (`RIG_A_CHIAROSCURO`): một nguồn sáng cứng từ trái, rim sáng quanh mannequin, nền đen.
+- Phối màu: Chiaroscuro (`warm_investigation`): một nguồn sáng cứng từ trái, rim sáng quanh mannequin, nền đen.
 - Góc dưới phải để trống.
 - Kiểm tra ở rộng 160 px: [ ] chủ thể rõ  [ ] chữ đọc được
 

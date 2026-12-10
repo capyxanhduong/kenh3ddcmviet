@@ -1,21 +1,24 @@
-"""Dựng và render một shot 3D từ storyboard.json bằng Blender Eevee.
+"""Dựng và render một shot 3D từ storyboard.json bằng Blender 5.3 Eevee.
 
 Chạy từ thư mục gốc repo (PowerShell, một dòng):
-  & "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe" -b --factory-startup --python blender_kit/scripts/build_shot.py -- --episode episodes/ep00_template --shot s010 --still
+  & "C:\\Program Files\\Blender Foundation\\Blender 5.3\\blender.exe" -b --factory-startup --python blender_kit/scripts/build_shot.py -- --episode episodes/ep00_template --shot s001 --still
 
 Tham số (sau dấu "--"):
   --episode <đường dẫn>  thư mục tập, chứa 01_script/storyboard.json và 02_audio/transcript_sync.json
   --shot <id>            id shot 3D, ví dụ s001
-  --still                chỉ render frame giữa ra _still.png để kiểm tra
+  --still                render 1 frame giữa (frame floor(số frame / 2)) ra _still.png. BẮT BUỘC duyệt trước khi render full.
   --png                  xuất chuỗi PNG thay vì MP4 (render dừng giữa chừng thì chạy lại để tiếp tục)
   --frames <n>           giới hạn số frame (chỉ để thử nghiệm; không dùng khi xuất bản)
 
-Đầu ra mặc định: <tập>/03_blender/renders/<shot>.mp4 (H.264, yuv420p, bt709).
-File chỉ xuất hiện khi render xong; lần chạy sau ghi đè bản cũ.
-Với --png: <tập>/03_blender/renders/<shot>/frame_0001.png …, không ghi đè frame đã có.
-Với --still: <tập>/03_blender/renders/<shot>/_still.png.
+Storyboard cho mỗi shot 3D:
+  scene_mode:  closeup_glb | diorama_maquette | legacy_primitives
+  look_preset: tên trong blender_kit/look.py (PRESETS). Mode của preset phải khớp scene_mode.
+  closeup_glb:       "assets": [{name, file, at, face?, scale?}], "camera_path", "extra_lights"?
+  diorama_maquette:  "diorama": {...}, "camera_path"
+  legacy_primitives: "character_level", "camera_motion" (mannequin khối, chỉ cho shot cũ)
 
-Quy tắc: core/BLENDER_EEVEE_SPEC.md. Tên rig, cấp mannequin và chuyển động lấy đúng từ storyboard.
+Đầu ra: <tập>/03_blender/renders/<shot>.mp4 (mặc định), <shot>/_still.png (--still), <shot>/frame_NNNN.png (--png).
+Quy tắc: core/BLENDER_EEVEE_SPEC.md, core/ERROR_PREVENTION_MATRIX.md.
 """
 import argparse
 import json
@@ -26,14 +29,16 @@ import sys
 import bpy
 from mathutils import Vector
 
-SAMPLES = 32  # khóa theo core/ERROR_PREVENTION_MATRIX.md
-FOCUS = Vector((0.0, 0.0, 1.45))
-CAM_HEIGHT = 1.5
-START_DISTANCE = 2.2
-START_ANGLE = 15.0  # độ, mặt trước lệch phải của mannequin
-MANNEQUIN_COLORS = {"grey": "#8A8D90", "white": "#E6E6E3", "face": "#C8A285"}
+HERE = os.path.dirname(os.path.abspath(__file__))
+BLENDER_KIT = os.path.normpath(os.path.join(HERE, ".."))
+sys.path.insert(0, BLENDER_KIT)
+import look  # noqa: E402
+
+ASSETS_DIR = os.path.join(BLENDER_KIT, "assets")
+SCENE_MODES = ("closeup_glb", "diorama_maquette", "legacy_primitives")
+CENTER = (0.0, 0.0, 1.2)  # điểm chủ thể giữa khung, dùng để đặt đèn
+MANNEQUIN_COLORS = {"grey": "#8A8D90", "white": "#E6E6E3"}
 ACCESSORY_COLOR = "#D92B2B"
-RIG_NAMES = ("RIG_A_CHIAROSCURO", "RIG_B_RED_BLUE", "RIG_C_COLD_WAR")
 
 
 def fail(message):
@@ -47,8 +52,8 @@ def parse_args():
     parser.add_argument("--episode", required=True)
     parser.add_argument("--shot", required=True)
     parser.add_argument("--still", action="store_true")
-    parser.add_argument("--frames", type=int)
     parser.add_argument("--png", action="store_true")
+    parser.add_argument("--frames", type=int)
     return parser.parse_args(argv)
 
 
@@ -63,9 +68,16 @@ def load_shot(episode, shot_id):
         fail(f"storyboard không có shot {shot_id}")
     if shot["type"] != "3D":
         fail(f"{shot_id} có type {shot['type']}, build_shot chỉ dựng shot 3D")
-    if shot.get("lighting_rig") not in RIG_NAMES:
-        fail(f"{shot_id}: lighting_rig {shot.get('lighting_rig')!r} không hợp lệ, phải là một trong {RIG_NAMES}")
-    if shot.get("character_level") not in (None, 1, 2, 3):
+    mode = shot.get("scene_mode")
+    if mode not in SCENE_MODES:
+        fail(f"{shot_id}: scene_mode {mode!r} không hợp lệ, phải là một trong {SCENE_MODES}")
+    preset_name = shot.get("look_preset")
+    if preset_name not in look.PRESETS:
+        fail(f"{shot_id}: look_preset {preset_name!r} không có trong blender_kit/look.py")
+    preset_mode = look.PRESETS[preset_name]["mode"]
+    if mode != "legacy_primitives" and preset_mode != mode:
+        fail(f"{shot_id}: preset {preset_name} thuộc mode {preset_mode}, nhưng scene_mode là {mode}")
+    if mode == "legacy_primitives" and shot.get("character_level") not in (None, 1, 2, 3):
         fail(f"{shot_id}: character_level phải là 1, 2, 3 hoặc null")
 
     fps = storyboard.get("fps", 30)
@@ -81,19 +93,11 @@ def load_shot(episode, shot_id):
 
 
 def srgb(hex_color):
-    def lin(c):
-        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
-    return tuple(lin(int(hex_color[i:i + 2], 16) / 255) for i in (1, 3, 5))
+    return look.hex_linear(hex_color)
 
 
 def material(name, color, roughness=0.6):
-    mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
-    mat.use_backface_culling = True  # core/ERROR_PREVENTION_MATRIX.md mục 2
-    bsdf = mat.node_tree.nodes["Principled BSDF"]
-    bsdf.inputs["Base Color"].default_value = (*color, 1)
-    bsdf.inputs["Roughness"].default_value = roughness
-    return mat
+    return look.make_material(name, color, roughness)
 
 
 def add_object(kind, mat, name, **kwargs):
@@ -104,70 +108,200 @@ def add_object(kind, mat, name, **kwargs):
     return obj
 
 
-def aim(obj, target):
-    direction = Vector(target) - obj.location
-    obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+# ---------------------------------------------------------------- closeup_glb
 
 
-def add_light(name, kind, location, energy, color=None, kelvin=None, size=0.5, target=(0, 0, 1.4)):
-    data = bpy.data.lights.new(name, kind)
-    data.energy = energy
-    if color:
-        data.color = color
-    if kelvin:
-        data.use_temperature = True
-        data.temperature = kelvin
-    if kind == "AREA":
-        data.size = size
-    if kind == "SPOT":
-        data.spot_size = math.radians(40)
-        data.spot_blend = 0.3
-    obj = bpy.data.objects.new(name, data)
-    bpy.context.collection.objects.link(obj)
-    obj.location = location
-    aim(obj, target)
-    return obj
+def verify_assets(items):
+    missing = []
+    for it in items:
+        path = os.path.join(ASSETS_DIR, it["file"])
+        if not os.path.isfile(path):
+            missing.append(it["file"])
+    if missing:
+        fail("thiếu file asset trong blender_kit/assets/: " + ", ".join(missing) +
+             ". Không dựng thay bằng hình khối.")
 
 
-def add_fog(density):
-    mat = bpy.data.materials.new("fog")
-    mat.use_nodes = True
-    nodes, links = mat.node_tree.nodes, mat.node_tree.links
-    nodes.remove(nodes["Principled BSDF"])
-    volume = nodes.new("ShaderNodeVolumePrincipled")
-    volume.inputs["Density"].default_value = density
-    links.new(volume.outputs["Volume"], nodes["Material Output"].inputs["Volume"])
-    add_object(bpy.ops.mesh.primitive_cube_add, mat, "fog", size=4, location=(0, 0, 1.5))
+def import_file(path):
+    ext = os.path.splitext(path)[1].lower()
+    if ext in (".glb", ".gltf"):
+        bpy.ops.import_scene.gltf(filepath=path)
+    elif ext == ".fbx":
+        bpy.ops.import_scene.fbx(filepath=path, automatic_bone_orientation=True)
+    else:
+        fail(f"định dạng asset không hỗ trợ: {path}")
 
 
-def build_rig(name):
-    if name == "RIG_A_CHIAROSCURO":
-        add_light("key_hard", "SPOT", (-1.5, -0.8, 2.6), 80, kelvin=4300, target=(0, 0, 1.4))
-        add_light("rim", "AREA", (0.9, 1.1, 2.1), 35, kelvin=7000, size=0.25)
-        add_fog(0.05)
-    elif name == "RIG_B_RED_BLUE":
-        add_light("key_red", "AREA", (-1.4, -0.7, 2.3), 40, color=srgb("#FF1E2D"), size=0.5)
-        add_light("counter_blue", "AREA", (1.4, -0.2, 1.9), 40, color=srgb("#0066FF"), size=0.5)
-    elif name == "RIG_C_COLD_WAR":
-        add_light("desk_warm", "POINT", (-0.55, -0.45, 1.25), 25, kelvin=2900)
-        add_light("window_cold", "AREA", (1.3, 0.8, 2.0), 30, kelvin=7000, size=0.8)
+def resolve_xyz(value, placed):
+    """Chuyển [x, y, z] thành Vector. z có thể là "on:<tên>" = mặt trên của asset đã đặt."""
+    x, y, z = value
+    if isinstance(z, str):
+        if not z.startswith("on:"):
+            fail(f"toạ độ z không hợp lệ: {z!r}")
+        name = z[3:]
+        if name not in placed:
+            fail(f"'{z}' tham chiếu asset chưa được đặt; đặt asset đó trước trong danh sách assets")
+        z = placed[name]["top"]
+    return Vector((float(x), float(y), float(z)))
 
 
-def build_mannequin(level, tone, marker):
-    """Cấp 1: trơn. Cấp 2: trơn + một dấu hiệu nhận diện. Cấp 3: gương mặt từ asset."""
+def resolve_point(value, placed):
+    if isinstance(value, str):
+        if value not in placed:
+            fail(f"camera focus tham chiếu asset không tồn tại: {value}")
+        return placed[value]["center"]
+    return resolve_xyz(value, placed)
+
+
+def face_yaw(at, toward):
+    """Hàm face(obj, target): góc Z để mặt trước của model (mặc định hướng -Y) nhìn về điểm toward."""
+    dx = toward[0] - at[0]
+    dy = toward[1] - at[1]
+    return math.atan2(dx, -dy)
+
+
+def place_assets(shot_id, items, preset):
+    placed = {}
+    tinted = set()
+    for it in items:
+        path = os.path.join(ASSETS_DIR, it["file"])
+        before = {o.name for o in bpy.data.objects}
+        import_file(path)
+        new = [o for o in bpy.data.objects if o.name not in before]
+        roots = [o for o in new if o.parent is None]
+        meshes = [o for o in new if o.type == "MESH"]
+        if not meshes:
+            fail(f"{it['file']} không có mesh nào sau khi import")
+
+        scale = float(it.get("scale", 1.0))
+        for r in roots:
+            r.scale = (scale, scale, scale)
+        if "face" in it:
+            yaw = face_yaw(it["at"], it["face"])
+            for r in roots:
+                r.rotation_euler.z = yaw
+        bpy.context.view_layer.update()
+
+        corners = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
+        mn = Vector((min(c.x for c in corners), min(c.y for c in corners), min(c.z for c in corners)))
+        mx = Vector((max(c.x for c in corners), max(c.y for c in corners), max(c.z for c in corners)))
+        bottom_center = Vector(((mn.x + mx.x) / 2, (mn.y + mx.y) / 2, mn.z))
+
+        target = resolve_xyz(it["at"], placed)
+        delta = target - bottom_center
+        for r in roots:
+            r.location += delta
+        bpy.context.view_layer.update()
+
+        for i, r in enumerate(roots):
+            r.name = f"{shot_id}_{it['name']}" if len(roots) == 1 else f"{shot_id}_{it['name']}_{i:02d}"
+
+        for o in meshes:
+            for slot in o.material_slots:
+                if slot.material and slot.material.name not in tinted:
+                    look.tint_material(slot.material, preset["tint_hex"], preset["keep_natural"])
+                    tinted.add(slot.material.name)
+
+        top = mx.z + delta.z
+        center = (mn + mx) / 2 + delta
+        placed[it["name"]] = {"center": center, "top": top}
+        print(f"Đã đặt {it['name']} ({it['file']}) tại {tuple(round(v, 3) for v in target)}, mặt trên z={top:.3f}")
+    return placed
+
+
+def add_extra_lights(shot, placed):
+    for i, spec in enumerate(shot.get("extra_lights", [])):
+        at = resolve_xyz(spec["at"], placed)
+        target = resolve_point(spec["target"], placed)
+        look.make_light(f"LK_extra_{i:02d}", spec.get("type", "SPOT"), spec["hex"], spec["power"], at, target,
+                        kelvin=spec.get("kelvin"), spot_deg=spec.get("angle_deg"))
+
+
+# ---------------------------------------------------------------- camera (closeup, diorama)
+
+
+def build_camera_path(shot, preset, focus, placed, frames):
+    cp = shot.get("camera_path")
+    if not cp:
+        fail(f"{shot['id']}: thiếu camera_path (from, to, focus)")
+    start = resolve_xyz(cp["from"], placed)
+    end = resolve_xyz(cp["to"], placed)
+    lens = float(cp.get("lens_mm", preset["lens_mm"]))
+    fstop = float(cp.get("fstop", preset["fstop"]))
+    if not 24 <= lens <= 85:
+        fail(f"lens_mm {lens} ngoài dải 24–85 mm")
+    if not 1.8 <= fstop <= 2.8:
+        fail(f"fstop {fstop} ngoài dải 1.8–2.8")
+    distance = (end - start).length
+    if distance < 1e-6:
+        fail(f"{shot['id']}: camera đứng yên, phải có chuyển động (CLAUDE.md mục 4.4)")
+    seconds = frames / 30
+    limit = 0.3 * seconds / 5
+    if distance > limit:
+        print(f"CẢNH BÁO camera: di chuyển {distance:.2f} m trong {seconds:.1f} s, vượt {limit:.2f} m "
+              f"(core/BLENDER_EEVEE_SPEC.md mục 5.2). Giữ nguyên theo storyboard.")
+
+    scene = bpy.context.scene
+    focus_empty = bpy.data.objects.new("focus", None)
+    focus_empty.location = focus
+    scene.collection.objects.link(focus_empty)
+
+    data = bpy.data.cameras.new("cam")
+    data.lens = lens
+    data.dof.use_dof = True
+    data.dof.focus_object = focus_empty
+    data.dof.aperture_fstop = fstop
+    cam = bpy.data.objects.new("cam", data)
+    scene.collection.objects.link(cam)
+    scene.camera = cam
+    track = cam.constraints.new("TRACK_TO")
+    track.target = focus_empty
+    track.track_axis, track.up_axis = "TRACK_NEGATIVE_Z", "UP_Y"
+
+    bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
+    for i in range(frames):
+        t = i / max(frames - 1, 1)
+        cam.location = start.lerp(end, t)
+        cam.keyframe_insert("location", frame=i + 1)
+
+
+# ---------------------------------------------------------------- diorama
+
+
+def build_diorama_scene(scene, shot, preset):
+    spec = shot.get("diorama")
+    if not spec:
+        fail(f"{shot['id']}: diorama_maquette cần khối 'diorama' trong storyboard")
+    look.build_world(scene, preset["world_hex"], preset["world_strength"], preset["fog"])
+    mats = look.diorama_materials(preset)
+    look.apply_diorama_light(scene, preset)
+    return look.build_diorama(scene, spec, mats)
+
+
+# ---------------------------------------------------------------- legacy_primitives (shot cũ)
+
+
+def add_floor_and_wall():
+    floor_mat = material("floor", srgb("#1B1E20"), 0.8)
+    wall_mat = material("wall", srgb("#15191C"), 0.9)
+    add_object(bpy.ops.mesh.primitive_plane_add, floor_mat, "floor", size=2)
+    add_object(bpy.ops.mesh.primitive_plane_add, wall_mat, "wall", size=2, location=(0, 1, 1),
+               rotation=(math.radians(90), 0, 0))
+
+
+def build_legacy_mannequin(level, tone, marker):
     if level is None:
         return
-    color = srgb(MANNEQUIN_COLORS["grey" if tone == "grey" else "white"])
-    body = material(f"mannequin_{tone}", color, 0.55)
+    body = material(f"mannequin_{tone}", srgb(MANNEQUIN_COLORS[tone]), 0.55)
     add_object(bpy.ops.mesh.primitive_uv_sphere_add, body, "head", radius=0.13, location=(0, 0, 1.62))
     bpy.ops.object.shade_smooth()
     add_object(bpy.ops.mesh.primitive_cylinder_add, body, "neck", radius=0.05, depth=0.1, location=(0, 0, 1.47))
-    add_object(bpy.ops.mesh.primitive_cone_add, body, "torso", radius1=0.17, radius2=0.25, depth=0.62, location=(0, 0, 1.11))
+    add_object(bpy.ops.mesh.primitive_cone_add, body, "torso", radius1=0.17, radius2=0.25, depth=0.62,
+               location=(0, 0, 1.11))
     for x, side in ((-0.31, "arm_l"), (0.31, "arm_r")):
         add_object(bpy.ops.mesh.primitive_cylinder_add, body, side, radius=0.055, depth=0.62, location=(x, 0, 1.08))
     for x, side in ((-0.1, "leg_l"), (0.1, "leg_r")):
         add_object(bpy.ops.mesh.primitive_cylinder_add, body, side, radius=0.075, depth=0.8, location=(x, 0, 0.4))
-
     if level == 2:
         if marker not in ("glasses", "hair", "tie", "blur_strip"):
             fail("cấp 2 cần identity_marker: glasses, hair, tie hoặc blur_strip")
@@ -180,8 +314,6 @@ def build_mannequin(level, tone, marker):
             add_object(bpy.ops.mesh.primitive_cube_add, accent, "hair", size=1, location=(0, 0, 1.73))
             bpy.context.object.scale = (0.2, 0.17, 0.05)
         elif marker == "tie":
-            # Thân là hình nón từ z 0.80 (r 0.17) đến z 1.42 (r 0.25). Ở z 1.22 bán kính ≈ 0.224,
-            # nên cà vạt đặt ở y = -0.235 để nằm sát bề mặt trước, không bị thân che.
             add_object(bpy.ops.mesh.primitive_cube_add, accent, "tie", size=1, location=(0, -0.235, 1.22))
             bpy.context.object.scale = (0.035, 0.012, 0.22)
         elif marker == "blur_strip":
@@ -189,19 +321,12 @@ def build_mannequin(level, tone, marker):
             add_object(bpy.ops.mesh.primitive_plane_add, dark, "blur_strip", size=0.24,
                        location=(0, -0.13, 1.64), rotation=(math.radians(90), 0, 0))
             bpy.context.object.scale = (1.0, 0.2, 1.0)
-
     if level == 3:
-        here = os.path.dirname(os.path.abspath(__file__))
-        face_blend = os.path.normpath(os.path.join(here, "..", "characters", "face_closeup.blend"))
-        if not os.path.isfile(face_blend):
-            fail(f"cấp 3 cần asset gương mặt, chưa có {face_blend}. Dựng asset trước khi render shot cấp 3.")
-        with bpy.data.libraries.load(face_blend, link=False) as (src, dst):
-            dst.objects = [name for name in src.objects if name == "Face"]
-        for obj in dst.objects:
-            bpy.context.collection.objects.link(obj)
+        fail("character_level 3 cần asset gương mặt trong chế độ closeup_glb, không dùng legacy_primitives")
 
 
-def build_camera(move, amount, lens_mm, fstop, frames):
+def build_legacy_camera(move, amount, lens_mm, fstop, frames):
+    start_distance, start_angle = 2.2, 15.0
     if not 24 <= lens_mm <= 85:
         fail(f"lens_mm {lens_mm} ngoài dải 24–85 mm")
     if not 1.8 <= fstop <= 2.8:
@@ -209,26 +334,25 @@ def build_camera(move, amount, lens_mm, fstop, frames):
     if move["type"] == "dolly_in":
         if not 0.1 <= amount <= 0.3:
             fail(f"dolly_in amount {amount} m ngoài dải 0.1–0.3 m")
-        distances = (START_DISTANCE, START_DISTANCE - amount)
-        angles = (START_ANGLE, START_ANGLE)
+        distances = (start_distance, start_distance - amount)
+        angles = (start_angle, start_angle)
     elif move["type"] == "dolly_out":
         if not 0.1 <= amount <= 0.3:
             fail(f"dolly_out amount {amount} m ngoài dải 0.1–0.3 m")
-        distances = (START_DISTANCE, START_DISTANCE + amount)
-        angles = (START_ANGLE, START_ANGLE)
+        distances = (start_distance, start_distance + amount)
+        angles = (start_angle, start_angle)
     elif move["type"] == "orbit":
         if not 3 <= amount <= 8:
             fail(f"orbit amount {amount}° ngoài dải 3–8°")
-        distances = (START_DISTANCE, START_DISTANCE)
-        angles = (START_ANGLE - amount / 2, START_ANGLE + amount / 2)
+        distances = (start_distance, start_distance)
+        angles = (start_angle - amount / 2, start_angle + amount / 2)
     else:
         fail(f"camera_motion.type {move['type']!r} không hợp lệ")
 
     scene = bpy.context.scene
     focus = bpy.data.objects.new("focus", None)
-    focus.location = FOCUS
+    focus.location = Vector((0.0, 0.0, 1.45))
     scene.collection.objects.link(focus)
-
     data = bpy.data.cameras.new("cam")
     data.lens = lens_mm
     data.dof.use_dof = True
@@ -240,62 +364,53 @@ def build_camera(move, amount, lens_mm, fstop, frames):
     track = cam.constraints.new("TRACK_TO")
     track.target = focus
     track.track_axis, track.up_axis = "TRACK_NEGATIVE_Z", "UP_Y"
-
     bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
     for i in range(frames):
         t = i / max(frames - 1, 1)
         angle = angles[0] + (angles[1] - angles[0]) * t
         dist = distances[0] + (distances[1] - distances[0]) * t
         a = math.radians(angle)
-        cam.location = (dist * math.sin(a), -dist * math.cos(a), CAM_HEIGHT)
+        cam.location = (dist * math.sin(a), -dist * math.cos(a), 1.5)
         cam.keyframe_insert("location", frame=i + 1)
 
 
-def configure_scene(frames):
-    scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE"
-    scene.render.resolution_x = 1920
-    scene.render.resolution_y = 1080
-    scene.render.resolution_percentage = 100
-    scene.render.fps = 30
-    scene.frame_start, scene.frame_end = 1, frames
-    scene.eevee.taa_render_samples = SAMPLES
-    scene.eevee.volumetric_tile_size = "8"
-    scene.eevee.volumetric_samples = 32
-    scene.eevee.volumetric_end = 6.0
-    scene.display_settings.display_device = "sRGB"
-    scene.view_settings.view_transform = "AgX"
-    scene.view_settings.look = "AgX - Medium High Contrast"
-    scene.render.image_settings.file_format = "PNG"
-    scene.render.image_settings.color_depth = "8"
-    return scene
+# ---------------------------------------------------------------- output
 
 
-def configure_video(scene):
-    """MP4 H.264 yuv420p không tiếng; AgX đã được áp vào hình trước khi encode."""
-    settings = scene.render.image_settings
-    settings.media_type = "VIDEO"  # Blender 5.x: phải đặt trước file_format = "FFMPEG"
-    settings.file_format = "FFMPEG"
-    settings.color_mode = "RGB"
-    video = scene.render.ffmpeg
-    video.format = "MPEG4"
-    video.codec = "H264"
-    video.constant_rate_factor = "PERC_LOSSLESS"
-    video.ffmpeg_preset = "GOOD"
-    video.audio_codec = "NONE"
+def render_still(scene, out_dir, frames):
+    look.configure_output(scene, png=True)
+    scene.frame_set(max(1, frames // 2))
+    scene.render.filepath = os.path.join(out_dir, "_still.png")
+    bpy.ops.render.render(write_still=True)
+    print(f"Đã render still frame {scene.frame_current} -> {scene.render.filepath}")
 
 
-def render_mp4(scene, renders_dir, shot_id):
-    """Render ra file tạm rồi đổi tên, để Remotion không bao giờ đọc phải file dở dang."""
+def render_mp4(scene, renders_dir, shot_id, frames):
+    look.configure_output(scene, png=False)
     final = os.path.join(renders_dir, f"{shot_id}.mp4")
     partial = os.path.join(renders_dir, f"{shot_id}.part.mp4")
-    configure_video(scene)
     scene.render.filepath = partial
     bpy.ops.render.render(animation=True)
     if not os.path.isfile(partial):
         fail(f"Blender không tạo ra {partial}")
     os.replace(partial, final)
-    return final
+    print(f"Đã render {frames} frame vào {final}")
+
+
+def render_png_sequence(scene, out_dir, frames):
+    look.configure_output(scene, png=True)
+    scene.render.filepath = os.path.join(out_dir, "frame_")
+    scene.render.use_overwrite = False
+    scene.render.use_placeholder = False
+    bpy.ops.render.render(animation=True)
+    print(f"Đã render {frames} frame PNG vào {out_dir}")
+
+
+def purge_orphans():
+    try:
+        bpy.ops.outliner.orphans_purge(do_recursive=True)
+    except RuntimeError as err:
+        print(f"CẢNH BÁO: không purge được dữ liệu mồ côi: {err}")
 
 
 def main():
@@ -303,46 +418,49 @@ def main():
     shot, fps, frames = load_shot(args.episode, args.shot)
     if args.frames:
         frames = min(frames, args.frames)
-    cam = shot.get("camera_motion")
-    if not cam:
-        fail(f"{args.shot} thiếu camera_motion")
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    scene = configure_scene(frames)
-    scene.world = bpy.data.worlds.new("world")
-    scene.world.use_nodes = True
-    background = scene.world.node_tree.nodes["Background"]
-    background.inputs["Color"].default_value = (*srgb("#0B1418"), 1)
-    background.inputs["Strength"].default_value = 0.3
+    scene = bpy.context.scene
+    look.configure_render(scene, frames)
+    look.configure_bloom(scene)
 
-    add_object(bpy.ops.mesh.primitive_plane_add, material("floor", srgb("#1B1E20"), 0.8), "floor", size=2)
-    add_object(bpy.ops.mesh.primitive_plane_add, material("wall", srgb("#15191C"), 0.9), "wall", size=2,
-               location=(0, 1, 1), rotation=(math.radians(90), 0, 0))
+    mode = shot["scene_mode"]
+    preset = look.PRESETS[shot["look_preset"]]
 
-    tone = shot.get("mannequin_tone") or ("white" if shot.get("character_level") in (2, 3) else "grey")
-    if tone not in ("grey", "white"):
-        fail(f"{args.shot}: mannequin_tone phải là grey hoặc white")
-    build_mannequin(shot.get("character_level"), tone, shot.get("identity_marker"))
-    build_rig(shot["lighting_rig"])
-    build_camera(cam, float(cam["amount"]), float(cam["lens_mm"]), float(cam["fstop"]), frames)
-
-    renders_dir = os.path.abspath(os.path.join(args.episode, "03_blender", "renders"))
-    out = os.path.join(renders_dir, args.shot)
-    os.makedirs(out if args.still or args.png else renders_dir, exist_ok=True)
-    if args.still:
-        scene.frame_set(max(1, frames // 2))
-        scene.render.filepath = os.path.join(out, "_still.png")
-        bpy.ops.render.render(write_still=True)
-        print(f"Đã render still {scene.render.filepath}")
-    elif args.png:
-        scene.render.filepath = os.path.join(out, "frame_")
-        scene.render.use_overwrite = False
-        scene.render.use_placeholder = False
-        bpy.ops.render.render(animation=True)
-        print(f"Đã render {frames} frame vào {out}")
+    if mode == "closeup_glb":
+        items = shot.get("assets") or []
+        if not items:
+            fail(f"{shot['id']}: closeup_glb cần danh sách 'assets' trong storyboard")
+        verify_assets(items)
+        look.apply_look(scene, shot["look_preset"], CENTER)
+        placed = place_assets(shot["id"], items, preset)
+        add_extra_lights(shot, placed)
+        focus = resolve_point(shot["camera_path"]["focus"], placed)
+        build_camera_path(shot, preset, focus, placed, frames)
+    elif mode == "diorama_maquette":
+        highlight = build_diorama_scene(scene, shot, preset)
+        build_camera_path(shot, preset, highlight, {}, frames)
     else:
-        final = render_mp4(scene, renders_dir, args.shot)
-        print(f"Đã render {frames} frame vào {final}")
+        cam = shot.get("camera_motion")
+        if not cam:
+            fail(f"{shot['id']} thiếu camera_motion")
+        look.apply_look(scene, shot["look_preset"], CENTER)
+        add_floor_and_wall()
+        tone = shot.get("mannequin_tone") or ("white" if shot.get("character_level") in (2, 3) else "grey")
+        if tone not in MANNEQUIN_COLORS:
+            fail(f"{shot['id']}: mannequin_tone phải là grey hoặc white")
+        build_legacy_mannequin(shot.get("character_level"), tone, shot.get("identity_marker"))
+        build_legacy_camera(cam, float(cam["amount"]), float(cam["lens_mm"]), float(cam["fstop"]), frames)
+
+    out = os.path.join(os.path.abspath(args.episode), "03_blender", "renders")
+    os.makedirs(os.path.join(out, args.shot) if (args.still or args.png) else out, exist_ok=True)
+    if args.still:
+        render_still(scene, os.path.join(out, args.shot), frames)
+    elif args.png:
+        render_png_sequence(scene, os.path.join(out, args.shot), frames)
+    else:
+        render_mp4(scene, out, args.shot, frames)
+    purge_orphans()
 
 
 main()

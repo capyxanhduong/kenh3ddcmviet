@@ -192,3 +192,20 @@ Chi tiết đầy đủ: `blender_kit/ASSET_POLICY.md`. Danh sách đã né: `bl
 | Asset `NonCommercial` đưa vào video thương mại, kênh bị khiếu nại hoặc gỡ | Chỉ dùng CC0 (Poly Haven), Mixamo, CC BY (Sketchfab cho phép thương mại). Gặp `NC` thì không tải | Đối chiếu `license` trong `sources.json` và trang nguồn trước khi tải |
 | Tải nhầm rồi vẫn dùng | Xóa file ngay, ghi vào blocklist, báo chủ kênh | `blender_kit/` không còn file nào có tên hoặc ID trong blocklist |
 | Thiếu ghi công CC BY khi đăng | Mỗi asset CC BY có một dòng trong `blender_kit/CREDITS.md`; copy vào mô tả YouTube cuối tập | So số dòng CC BY đang dùng trong tập với `CREDITS.md` |
+
+---
+
+## 8. Lỗi Blender 5.3 (look và build)
+
+| Lỗi | Phòng tránh | Cách kiểm tra |
+| --- | --- | --- |
+| Hình đục, sọc khi bật glare | Glare mặc định trong 5.3 là `Streaks`. Đặt `Type = Bloom`, threshold 1.2, size 6, cường độ 0.2 (xấp xỉ `mix` -0.6) | Still có viền sáng mềm quanh điểm đỏ, không có sọc |
+| Hình đen xám hoặc cháy do AgX | Exposure 0.0. World `#0D171C` strength 0.10–0.15, không dùng `#000000` | Histogram không bị kẹp ở 0 hoặc 255 |
+| Asset `.glb` quay sai hướng | Đặt `face: [x, y, z]` trong storyboard; `face_yaw()` xoay mặt trước (mặc định -Y) về điểm đó | Mặt nhân vật nhìn đúng hướng camera trong still |
+| Tràn 8 GB VRAM sau nhiều shot | `bpy.ops.outliner.orphans_purge(do_recursive=True)` sau mỗi shot; tối đa 2 tiến trình Blender | Log không có `Out of GPU memory`; purge không báo lỗi |
+
+API Blender 5.3 khác 4.x, không dùng lại các tên cũ:
+- Engine chỉ có `BLENDER_EEVEE`.
+- Compositor: `scene.compositing_node_group`, output bằng `NodeGroupOutput`, không dùng node `Composite`.
+- Không còn `CompositorNodeMixRGB`, `CompositorNodeMix`, và không còn `Glare.mix`.
+- Material và world mặc định đã bật `use_nodes`, không cần gán lại (tránh cảnh báo DeprecationWarning).

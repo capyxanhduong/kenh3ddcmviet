@@ -10,12 +10,12 @@ Nguồn tham chiếu: 3 video của `@fern-tv` đã phân tích trong `research/
 
 | Khối | Tỷ trọng | Tham chiếu | Đặc trưng nhận dạng |
 | --- | --- | --- | --- |
-| Hệ thống / Hiện đại | **75%** | `El Mencho` + `Biggest Nuke` | Rim đỏ/xanh (`RIG_B_RED_BLUE`) hoặc đèn ấm/lạnh (`RIG_C_COLD_WAR`); collage hồ sơ; CRT số liệu; lưới đơn vị; bản đồ tối |
-| Điện ảnh cổ điển | **25%** | `Heydrich` | Chiaroscuro (`RIG_A_CHIAROSCURO`); bàn gỗ và Polaroid; bản đồ cổ; đạo cụ cận cảnh; volumetric fog |
+| Hệ thống / Hiện đại | **75%** | `El Mencho` + `Biggest Nuke` | Rim đỏ/xanh (`red_blue_tension`) hoặc đèn ấm/lạnh (`modern_teal`); collage hồ sơ; CRT số liệu; lưới đơn vị; bản đồ tối |
+| Điện ảnh cổ điển | **25%** | `Heydrich` | Chiaroscuro (`warm_investigation`); bàn gỗ và Polaroid; bản đồ cổ; đạo cụ cận cảnh; volumetric fog |
 
-**Cách đo:** tổng thời lượng shot dùng `RIG_A_CHIAROSCURO` chia cho tổng thời lượng shot 3D trong tập, trong khoảng `22–28%`. Đây là kiểm tra bắt buộc trong `script-architect`.
+**Cách đo:** tổng thời lượng shot dùng `warm_investigation` chia cho tổng thời lượng shot 3D trong tập, trong khoảng `22–28%`. Đây là kiểm tra bắt buộc trong `script-architect`.
 
-**Ghi chú:** shot 2.5D không có rig. Khi đo 75/25, chỉ tính shot 3D.
+**Ghi chú:** shot 2.5D không có look preset. Khi đo 75/25, chỉ tính shot 3D.
 
 ---
 
@@ -92,13 +92,13 @@ Chi tiết: `research/04_pacing_and_script_patterns.md`.
 
 ## 5. Ánh sáng và chuyển cảnh
 
-Ba rig, không được tự chế rig thứ tư:
+Các look preset trong `blender_kit/look.py`, không tự thêm preset ngoài danh sách:
 
 | Rig | Dùng khi |
 | --- | --- |
-| `RIG_A_CHIAROSCURO` | Một người một mình, đạo cụ định mệnh, khoảnh khắc cá nhân |
-| `RIG_B_RED_BLUE` | Đột kích, đối đầu, hai phe, phòng điều khiển |
-| `RIG_C_COLD_WAR` | Họp kín, quyết định, phòng thí nghiệm, số liệu |
+| `warm_investigation` | Một người một mình, đạo cụ định mệnh, khoảnh khắc cá nhân |
+| `red_blue_tension` | Đột kích, đối đầu, hai phe, phòng điều khiển |
+| `modern_teal` | Họp kín, quyết định, phòng thí nghiệm, số liệu |
 
 Chuyển cảnh chỉ dùng năm loại: `cut`, `door_wipe`, `light_slat`, `zoom_into_object`, `map_to_3d`. Mặc định là `cut`. Không quá một chuyển cảnh không phải `cut` mỗi phút.
 

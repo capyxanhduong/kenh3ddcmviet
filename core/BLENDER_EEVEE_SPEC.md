@@ -2,7 +2,7 @@
 
 Máy đích: Intel i5-14400F, RTX 5060 Ti **8GB VRAM**, **16GB** DDR4-3200.
 
-Tên thuộc tính đã kiểm tra trên **Blender 5.3.0** (engine id `BLENDER_EEVEE`). Bản 4.2–4.5 dùng `BLENDER_EEVEE_NEXT`; repo này không dùng bản đó.
+Tên thuộc tính đã kiểm tra trên **Blender 5.3.0** (engine id `BLENDER_EEVEE`). Bản 4.2–4.5 dùng `BLENDER_EEVEE_NEXT`; repo này không dùng bản đó. Blender 5.3 chỉ có engine `BLENDER_EEVEE`.
 
 ---
 
@@ -68,7 +68,7 @@ MicroSet_<scene_id>/
 ├── SET      sàn hoặc mặt bàn 1–2 m² + tối đa 2 mảng tường
 ├── HERO     1 nhân vật (mannequin cấp 1/2/3) hoặc 1 đạo cụ chính, đặt tại gốc (0, 0, 0)
 ├── PROPS    3–7 đạo cụ phụ, phần lớn nằm ngoài vùng nét
-├── RIG      đúng 1 trong 3 rig
+├── LOOK     đúng 1 look_preset từ blender_kit/look.py
 └── CAM      camera + empty làm điểm lấy nét
 ```
 
@@ -156,45 +156,31 @@ cam_data.dof.aperture_fstop = 2.2
 
 ---
 
-## 6. Ba Lighting Rig
+## 6. Look preset (thay thế ba rig cũ)
 
-Công suất và nhiệt độ là giá trị khởi điểm cho micro-set 1–2 m², đèn cách chủ thể khoảng `1.5 m`. Chỉnh sau khi xem still.
+Nguồn duy nhất: `blender_kit/look.py` (`PRESETS`). Storyboard khai báo `scene_mode` và `look_preset` cho mỗi shot 3D. Mode của preset phải khớp `scene_mode`.
 
-### 6.1 `RIG_A_CHIAROSCURO` — Chiaroscuro
+| Preset | Mode | Thay cho | World | Đèn chính |
+| --- | --- | --- | --- | --- |
+| `warm_investigation` (mặc định) | `closeup_glb` | `RIG_A_CHIAROSCURO` | `#0D171C`, strength 0.15, sương `#122026` density 0.015 | Key `#FFD9B3` ~3500 K 120 W; rim `#8EC5FC` 65 W; fill `#3A5A6B` 12 W |
+| `modern_teal` | `closeup_glb` | `RIG_C_COLD_WAR` | `#162028` | Key `#E6F2FA` 120 W; rim `#58D5E8` 65 W |
+| `vintage_amber` | `closeup_glb` | (mới) | `#14100C` | Key `#FFC987` 2800 K; rim `#D4894A` |
+| `red_blue_tension` | `closeup_glb` | `RIG_B_RED_BLUE` | `#0B1418` | Key `#8EC5FC`; rim đỏ `#FF1E2D`, rim xanh `#0066FF` |
+| `diorama_maquette` | `diorama_maquette` | (mới) | `#0D171C`, strength 0.10, không sương | Sun 3.2, góc 6°, nâng 35°; fill 40 W |
 
-| Đèn | Loại | Màu / nhiệt | Công suất | Vị trí (x, y, z) | Hướng |
-| --- | --- | --- | --- | --- | --- |
-| `key_hard` | Spot, góc `40°`, blend `0.3` | `4300 K` | `80 W` | `(-1.5, -0.8, 2.6)` | Chủ thể |
-| `rim` | Area `0.25 m` | `7000 K` | `35 W` | `(0.9, 1.1, 2.1)` | Chủ thể |
-| Fog | Volume cube `4 m`, mật độ `0.05` | — | — | Bao set | — |
+Chung cho mọi preset:
+- Vật liệu asset giữ 40–55% màu gốc (`keep_natural`), phần còn lại nhuộm theo màu key.
+- Compositor: Glare Bloom, threshold 1.2, size 6, cường độ 0.2 (xấp xỉ `mix` -0.6, xem ERROR_PREVENTION_MATRIX mục 8).
+- Exposure 0.0, view AgX, look `AgX - Medium High Contrast`.
 
-Không có fill. Vùng tối được phép đen hẳn.
+Chế độ `diorama_maquette` (kiểu LEMMiNO):
+- Clay `#D8DCE0`, roughness 0.88, Specular IOR Level 0.25. Highlight đỏ phát sáng 4.5, trắng 2.0, neon path 6.0.
+- Camera pitch -35° đến -45°, lens 75 mm, f/1.8, lấy nét vào điểm đỏ.
 
-### 6.2 `RIG_B_RED_BLUE` — Dual-color
-
-| Đèn | Loại | Màu RGB sRGB | Công suất | Vị trí | Hướng |
-| --- | --- | --- | --- | --- | --- |
-| `key_red` | Area `0.5 m` | `#FF1E2D` | `40 W` | `(-1.4, -0.7, 2.3)` | Chủ thể |
-| `counter_blue` | Area `0.5 m` | `#0066FF` | `40 W` | `(1.4, -0.2, 1.9)` | Chủ thể |
-| World | — | `#0B1418`, cường độ `0.3` | — | — | — |
-
-Đây là rim đối màu. Đỏ và xanh không được dùng làm màu chủ thể trong cùng shot.
-
-### 6.3 `RIG_C_COLD_WAR` — Ấm đối lạnh
-
-| Đèn | Loại | Nhiệt độ | Công suất | Vị trí | Hướng |
-| --- | --- | --- | --- | --- | --- |
-| `desk_warm` | Point | `2700–3200 K` (mặc định `2900 K`) | `25 W` | `(-0.55, -0.45, 1.25)` | Đèn bàn trong khung |
-| `window_cold` | Area `0.8 m` | `6500 K+` (mặc định `7000 K`) | `30 W` | `(1.3, 0.8, 2.0)` | Chủ thể, từ phía sau |
-
-Blender đặt nhiệt độ trực tiếp:
-
-```python
-light.data.use_temperature = True
-light.data.temperature = 2900  # K
-```
-
----
+Chế độ `closeup_glb`:
+- Asset `.glb`, `.gltf` hoặc `.fbx` trong `blender_kit/assets/`. Thiếu file nào thì build dừng và báo tên file đó. Không dựng thay bằng khối.
+- Căn đáy asset về z = 0 theo bounding box. `at` có thể là `"on:<tên asset>"` để đặt lên mặt trên asset khác.
+- `face: [x, y, z]` xoay asset để mặt trước (mặc định hướng -Y) nhìn về điểm đó.
 
 ## 7. Kiểm tra trước khi render
 
@@ -202,6 +188,6 @@ Chạy trên frame giữa, mở still:
 
 - [ ] Chủ thể trong khung, không bị cắt ở mép.
 - [ ] Không vật nào xuyên nhau.
-- [ ] Đúng một rig đang bật.
+- [ ] Đúng một look_preset; màu đèn và world khớp preset.
 - [ ] Vùng nét nằm trên chủ thể, phần nền mờ rõ.
 - [ ] Có chuyển động camera (so sánh frame đầu và frame cuối).
