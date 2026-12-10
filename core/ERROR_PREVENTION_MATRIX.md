@@ -33,7 +33,7 @@ Các giá trị dưới đây bị khóa. Muốn đổi thì hỏi chủ kênh. 
 | --- | --- | --- | --- |
 | Hình giật, lệch tiếng | Trộn 24, 25 và 30 fps | `render.fps = 30`; composition `fps={30}`; archival qua `fps=30` | `ffprobe` ra `r_frame_rate=30/1` |
 | Viền đen, mờ do scale | Sai độ phân giải | `1920x1080`, `resolution_percentage = 100` | `ffprobe` ra `1920x1080` |
-| Bệt màu, xám nhạt | Áp view transform hai lần, hoặc đưa EXR linear vào Remotion | Blender xuất **PNG 8-bit** đã áp AgX + sRGB. Remotion chỉ hiển thị, không thêm filter màu hay tone map | So still Blender với still Remotion cùng frame |
+| Bệt màu, xám nhạt | Áp view transform hai lần, hoặc đưa EXR linear vào Remotion | Blender xuất **MP4 H.264 `yuv420p` bt709** (hoặc **PNG 8-bit** với `--png`), đã áp AgX + sRGB. Remotion chỉ hiển thị, không thêm filter màu hay tone map | So still Blender với still Remotion cùng frame |
 | Sáng hơn hoặc tối hơn sau khi encode | Lệch ma trận màu hoặc dải màu | Remotion render với `--color-space=bt709`; đầu ra `yuv420p`, dải `tv` | `ffprobe -show_entries stream=pix_fmt,color_range,color_space` |
 | Ảnh JPG ra `yuvj420p` | JPG dùng dải `pc` | `archival_prep.py` đã có `setrange=tv` | `pix_fmt=yuv420p` |
 
@@ -137,7 +137,7 @@ Ví dụ với `ep01`, shot 3D `s001`, card `s003`, archival `src003`. Chạy t�
 **Bước 1.** Shot 3D, 90 frame:
 
 ```powershell
-& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup --python blender_kit/scripts/build_shot.py -- --episode episodes/ep01 --shot s001 --frames 90
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup --python blender_kit/scripts/build_shot.py -- --episode episodes/ep01 --shot s001 --frames 90 --png
 ```
 
 ```powershell

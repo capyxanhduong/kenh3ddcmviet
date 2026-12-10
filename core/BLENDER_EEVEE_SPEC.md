@@ -18,9 +18,9 @@ Tên thuộc tính đã kiểm tra trên **Blender 5.3.0** (engine id `BLENDER_E
 | Volumetric tile size | `8px` | `eevee.volumetric_tile_size = '8'` |
 | Volumetric samples | `32` | `eevee.volumetric_samples = 32` |
 | Volumetric end | `6.0` m, bao quanh micro-set | `eevee.volumetric_end = 6.0` |
-| Định dạng xuất | PNG, chuỗi frame | `image_settings.file_format = 'PNG'` |
+| Định dạng xuất | MP4 H.264 `yuv420p` bt709, `<shot>.mp4` (mặc định); chuỗi PNG khi chạy `--png` | `image_settings.media_type = 'VIDEO'`, `file_format = 'FFMPEG'`, `ffmpeg.codec = 'H264'` |
 
-Xuất chuỗi PNG để render dừng giữa chừng vẫn tiếp tục được mà không mất cả shot.
+MP4 khớp thẳng với `EpisodeComposition.tsx`. Shot dài hoặc hay bị dừng giữa chừng thì dùng `--png` để chạy lại tiếp tục được. Nếu có cả hai, Remotion ưu tiên `.mp4`.
 
 Mẫu cấu hình (đã chạy được trên Blender 5.3):
 

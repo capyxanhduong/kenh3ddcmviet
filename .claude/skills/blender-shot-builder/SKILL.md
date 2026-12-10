@@ -52,7 +52,7 @@ Không kích hoạt cho shot 2.5D (dùng `remotion-25d-composer`) hay việc gh�
    ```
 
    - Số frame lấy từ `durationInFrames` trong `02_audio/transcript_sync.json`. Chưa có file này thì lấy `duration_sec × 30`.
-   - Chạy lại không ghi đè frame đã có; render dừng giữa chừng tiếp tục được.
+   - Mặc định xuất thẳng `<shot_id>.mp4`. Thêm `--png` nếu cần chuỗi ảnh: chạy lại không ghi đè frame đã có nên render dừng giữa chừng tiếp tục được.
    - Tối đa **2** tiến trình Blender cùng lúc. Không chạy thêm.
    - Không giảm samples, độ phân giải hay fps để nhanh hơn.
 
@@ -63,7 +63,8 @@ Không kích hoạt cho shot 2.5D (dùng `remotion-25d-composer`) hay việc gh�
 ## Định dạng đầu ra
 
 - `episodes/<tập>/03_blender/renders/<shot_id>/_still.png` khi dùng `--still`.
-- `episodes/<tập>/03_blender/renders/<shot_id>/frame_0001.png` … `frame_NNNN.png` khi render đầy đủ. Số frame bằng `durationInFrames`.
+- `episodes/<tập>/03_blender/renders/<shot_id>.mp4` (H.264, `yuv420p`) khi render đầy đủ. Số frame bằng `durationInFrames`.
+- `episodes/<tập>/03_blender/renders/<shot_id>/frame_0001.png` … `frame_NNNN.png` khi dùng `--png`.
 - Không ghi gì khác vào thư mục tập. Thư mục render bị `.gitignore` chặn, không commit.
 
 ## Checklist tự kiểm tra

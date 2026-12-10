@@ -7,10 +7,13 @@ Tham số (sau dấu "--"):
   --episode <đường dẫn>  thư mục tập, chứa 01_script/storyboard.json và 02_audio/transcript_sync.json
   --shot <id>            id shot 3D, ví dụ s001
   --still                chỉ render frame giữa ra _still.png để kiểm tra
+  --png                  xuất chuỗi PNG thay vì MP4 (render dừng giữa chừng thì chạy lại để tiếp tục)
   --frames <n>           giới hạn số frame (chỉ để thử nghiệm; không dùng khi xuất bản)
 
-Đầu ra: <tập>/03_blender/renders/<shot>/frame_0001.png … hoặc _still.png.
-Chạy lại không ghi đè frame đã có, nên render dừng giữa chừng vẫn tiếp tục được.
+Đầu ra mặc định: <tập>/03_blender/renders/<shot>.mp4 (H.264, yuv420p, bt709).
+File chỉ xuất hiện khi render xong; lần chạy sau ghi đè bản cũ.
+Với --png: <tập>/03_blender/renders/<shot>/frame_0001.png …, không ghi đè frame đã có.
+Với --still: <tập>/03_blender/renders/<shot>/_still.png.
 
 Quy tắc: core/BLENDER_EEVEE_SPEC.md. Tên rig, cấp mannequin và chuyển động lấy đúng từ storyboard.
 """
@@ -45,6 +48,7 @@ def parse_args():
     parser.add_argument("--shot", required=True)
     parser.add_argument("--still", action="store_true")
     parser.add_argument("--frames", type=int)
+    parser.add_argument("--png", action="store_true")
     return parser.parse_args(argv)
 
 
@@ -267,6 +271,33 @@ def configure_scene(frames):
     return scene
 
 
+def configure_video(scene):
+    """MP4 H.264 yuv420p không tiếng; AgX đã được áp vào hình trước khi encode."""
+    settings = scene.render.image_settings
+    settings.media_type = "VIDEO"  # Blender 5.x: phải đặt trước file_format = "FFMPEG"
+    settings.file_format = "FFMPEG"
+    settings.color_mode = "RGB"
+    video = scene.render.ffmpeg
+    video.format = "MPEG4"
+    video.codec = "H264"
+    video.constant_rate_factor = "PERC_LOSSLESS"
+    video.ffmpeg_preset = "GOOD"
+    video.audio_codec = "NONE"
+
+
+def render_mp4(scene, renders_dir, shot_id):
+    """Render ra file tạm rồi đổi tên, để Remotion không bao giờ đọc phải file dở dang."""
+    final = os.path.join(renders_dir, f"{shot_id}.mp4")
+    partial = os.path.join(renders_dir, f"{shot_id}.part.mp4")
+    configure_video(scene)
+    scene.render.filepath = partial
+    bpy.ops.render.render(animation=True)
+    if not os.path.isfile(partial):
+        fail(f"Blender không tạo ra {partial}")
+    os.replace(partial, final)
+    return final
+
+
 def main():
     args = parse_args()
     shot, fps, frames = load_shot(args.episode, args.shot)
@@ -295,19 +326,23 @@ def main():
     build_rig(shot["lighting_rig"])
     build_camera(cam, float(cam["amount"]), float(cam["lens_mm"]), float(cam["fstop"]), frames)
 
-    out = os.path.abspath(os.path.join(args.episode, "03_blender", "renders", args.shot))
-    os.makedirs(out, exist_ok=True)
+    renders_dir = os.path.abspath(os.path.join(args.episode, "03_blender", "renders"))
+    out = os.path.join(renders_dir, args.shot)
+    os.makedirs(out if args.still or args.png else renders_dir, exist_ok=True)
     if args.still:
         scene.frame_set(max(1, frames // 2))
         scene.render.filepath = os.path.join(out, "_still.png")
         bpy.ops.render.render(write_still=True)
         print(f"Đã render still {scene.render.filepath}")
-    else:
+    elif args.png:
         scene.render.filepath = os.path.join(out, "frame_")
         scene.render.use_overwrite = False
         scene.render.use_placeholder = False
         bpy.ops.render.render(animation=True)
         print(f"Đã render {frames} frame vào {out}")
+    else:
+        final = render_mp4(scene, renders_dir, args.shot)
+        print(f"Đã render {frames} frame vào {final}")
 
 
 main()
