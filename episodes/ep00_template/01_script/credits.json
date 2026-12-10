@@ -1,0 +1,14 @@
+{
+  "schema_version": "1.0",
+  "episode_id": "ep00_template",
+  "credits": [
+    {"role": "Script", "names": ["[Tên]"]},
+    {"role": "Fact-Checking", "names": ["[Tên]"]},
+    {"role": "Voice-Over", "names": ["[Tên]"]},
+    {"role": "Art Direction", "names": ["[Tên]"]},
+    {"role": "3D Animation", "names": ["[Tên]"]},
+    {"role": "2D Animation", "names": ["[Tên]"]},
+    {"role": "Sound Design", "names": ["[Tên]"]},
+    {"role": "Sound Mix", "names": ["[Tên]"]}
+  ]
+}

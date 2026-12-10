@@ -1,0 +1,51 @@
+{
+  "schema_version": "1.0",
+  "episode_id": "ep00_template",
+  "sources": [
+    {
+      "id": "src001",
+      "type": "official_document",
+      "title": "[Tiêu đề tài liệu]",
+      "publisher": "[Cơ quan phát hành]",
+      "date": "2000-01-01",
+      "url": "https://example.org/document",
+      "accessed": "2000-01-01",
+      "license": "TODO",
+      "citation_short": "Nguồn: [Cơ quan], [Năm]",
+      "sensitivity": "none"
+    },
+    {
+      "id": "src002",
+      "type": "press",
+      "title": "[Tiêu đề bài báo nguyên văn]",
+      "publisher": "[Tên báo]",
+      "date": "2000-01-01",
+      "url": "https://example.org/article",
+      "accessed": "2000-01-01",
+      "license": "TODO",
+      "citation_short": "[Tên báo], 01/01/2000",
+      "sensitivity": "none"
+    },
+    {
+      "id": "src003",
+      "type": "archival_video",
+      "title": "[Tên đoạn phim]",
+      "publisher": "[Kho lưu trữ]",
+      "date": "2000-01-01",
+      "url": "https://example.org/archive",
+      "accessed": "2000-01-01",
+      "license": "TODO",
+      "citation_short": "Tư liệu: [Kho lưu trữ]",
+      "local_file": "archival/raw/clip01.mp4",
+      "sensitivity": "victim_identity",
+      "clips": [
+        {
+          "scene_id": "s002",
+          "in_sec": 0,
+          "duration_sec": 5,
+          "censor": [{"x": 0.4, "y": 0.2, "w": 0.2, "h": 0.25, "start": 0, "end": 5}]
+        }
+      ]
+    }
+  ]
+}

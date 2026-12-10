@@ -1,0 +1,148 @@
+{
+  "schema_version": "1.0",
+  "episode_id": "ep00_template",
+  "title": "[TÊN TẬP]",
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "scenes": [
+    {
+      "id": "s001",
+      "chapter": 0,
+      "type": "3D",
+      "vo_text": "Hai giờ sáng, một người đàn ông ngồi một mình dưới ánh đèn đỏ.",
+      "est_sec": 6,
+      "shot_description": "Mannequin trắng ngồi cạnh bàn, đèn đỏ bên trái, xanh bên phải, gạt tàn và điện thoại ngoài vùng nét",
+      "lighting_rig": "RIG_A_RED_BLUE",
+      "character_mode": "mannequin",
+      "camera": {"move": "dolly_in", "lens_mm": 65, "fstop": 2.2},
+      "transition_in": "cut",
+      "source_ids": ["src001"]
+    },
+    {
+      "id": "s002",
+      "chapter": 0,
+      "type": "ARCHIVAL",
+      "vo_text": "Đây là thước phim cuối cùng còn ghi lại được ông.",
+      "est_sec": 4.5,
+      "transition_in": "cut",
+      "source_ids": ["src003"]
+    },
+    {
+      "id": "s003",
+      "chapter": 0,
+      "type": "2.5D",
+      "vo_text": "Sáng hôm sau, báo chí chỉ đăng đúng một dòng về vụ việc.",
+      "est_sec": 5.5,
+      "component": "PressHighlightCard",
+      "props": {
+        "outlet": "[TÊN BÁO]",
+        "headline": "[Tiêu đề nguyên văn] chỉ vỏn vẹn một dòng",
+        "date": "2000-01-01",
+        "highlights": ["một dòng"],
+        "tiltDeg": -4,
+        "sourceId": "src002"
+      },
+      "transition_in": "cut",
+      "source_ids": ["src002"]
+    },
+    {
+      "id": "s004",
+      "chapter": 0,
+      "type": "3D",
+      "vo_text": "",
+      "est_sec": 2,
+      "shot_description": "Cận tờ báo đặt cạnh đèn bàn đã tắt",
+      "lighting_rig": "RIG_C_CHIAROSCURO",
+      "character_mode": "none",
+      "camera": {"move": "orbit", "lens_mm": 85, "fstop": 1.8},
+      "transition_in": "cut",
+      "source_ids": []
+    },
+    {
+      "id": "s005",
+      "chapter": 1,
+      "type": "2.5D",
+      "vo_text": "Chương một. Người đàn ông không ai nhìn thấy mặt.",
+      "est_sec": 4.5,
+      "component": "ChapterSplatterCard",
+      "props": {"chapterNumber": 1, "title": "Người không ai thấy mặt"},
+      "transition_in": "cut",
+      "source_ids": []
+    },
+    {
+      "id": "s006",
+      "chapter": 1,
+      "type": "2.5D",
+      "vo_text": "Mọi dấu vết đều dẫn về một thị trấn nhỏ giữa vùng núi.",
+      "est_sec": 5.5,
+      "component": "TacticalVectorMap",
+      "props": {
+        "mapSrc": "maps/region.svg",
+        "variant": "modern-dark",
+        "markers": [{"id": "town", "label": "[Thị trấn]", "x": 0.48, "y": 0.55, "appearAtFrame": 24}]
+      },
+      "labels": ["Simplified visualization"],
+      "transition_in": "cut",
+      "source_ids": ["src001"]
+    },
+    {
+      "id": "s007",
+      "chapter": 1,
+      "type": "3D",
+      "vo_text": "Trong căn phòng chỉ có một ngọn đèn bàn, quyết định được đưa ra.",
+      "est_sec": 6,
+      "shot_description": "Ba mannequin quanh bàn họp, đèn bàn vàng ấm, cửa sổ lạnh phía sau",
+      "lighting_rig": "RIG_B_WARM_COLD",
+      "character_mode": "mannequin",
+      "camera": {"move": "orbit", "lens_mm": 50, "fstop": 2.8},
+      "transition_in": "double_door",
+      "source_ids": ["src001"]
+    },
+    {
+      "id": "s008",
+      "chapter": 1,
+      "type": "2.5D",
+      "vo_text": "Con số trên giấy trông rất nhỏ, cho đến khi ta đếm từng người.",
+      "est_sec": 6,
+      "component": "UnitScaleGrid",
+      "props": {
+        "unitValue": 100,
+        "symbol": "cross",
+        "fromTotal": 6600,
+        "toTotal": 660000,
+        "legend": "† = 100 người",
+        "zoomStartFrame": 45,
+        "zoomEndFrame": 150
+      },
+      "transition_in": "cut",
+      "source_ids": ["src001"]
+    },
+    {
+      "id": "s009",
+      "chapter": 1,
+      "type": "3D",
+      "vo_text": "",
+      "est_sec": 2,
+      "shot_description": "Cận chiếc ghế trống dưới một vệt sáng",
+      "lighting_rig": "RIG_C_CHIAROSCURO",
+      "character_mode": "none",
+      "camera": {"move": "dolly_out", "lens_mm": 85, "fstop": 1.8},
+      "transition_in": "cut",
+      "source_ids": []
+    },
+    {
+      "id": "s010",
+      "chapter": 1,
+      "type": "3D",
+      "vo_text": "Và lần đầu tiên, chúng ta nhìn thấy gương mặt của người ra lệnh.",
+      "est_sec": 6,
+      "shot_description": "Cận mặt biểu cảm, nửa mặt chìm trong tối, khói mỏng",
+      "lighting_rig": "RIG_C_CHIAROSCURO",
+      "character_mode": "face_closeup",
+      "camera": {"move": "dolly_in", "lens_mm": 85, "fstop": 1.8},
+      "transition_in": "light_slat",
+      "source_ids": ["src001"]
+    }
+  ]
+}
