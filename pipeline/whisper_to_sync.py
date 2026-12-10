@@ -1,44 +1,52 @@
 #!/usr/bin/env python3
-"""Căn giọng đọc với storyboard và sinh 02_audio/transcript_sync.json.
+"""Căn giọng đọc tiếng Việt với storyboard và xuất transcript_sync.json.
 
-    python pipeline/whisper_to_sync.py episodes/<tập>
+Ví dụ (PowerShell, một dòng):
+    python pipeline/whisper_to_sync.py --audio episodes/ep01/02_audio/vo.wav --output episodes/ep01/02_audio/transcript_sync.json --fps 30 --model medium --storyboard episodes/ep01/01_script/storyboard.json
 
-Cần: Whisper CLI (pip install -U openai-whisper) và FFmpeg.
+Backend: faster-whisper nếu đã cài, không thì openai-whisper. Cả hai chạy với word_timestamps=True.
+--from-json <file> dùng JSON đã có sẵn (định dạng openai-whisper hoặc định dạng nội bộ có "words")
+để chạy lại căn chỉnh mà không nạp model.
+
+Đầu ra gồm segments[], words[] (kèm startFrame/endFrame), shots[] (nếu có --storyboard) và sfx_cues[].
+Quy tắc và mã cảnh báo: core/AUDIO_AND_SYNC_SPEC.md mục 4 và 2.
 """
 import argparse
 import difflib
 import json
-import os
 import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import unicodedata
 from pathlib import Path
 
-# (file, offset giây, gain dB). Khớp bảng ở core/AUDIO_AND_SYNC_SPEC.md mục 2.
-SFX_MAP = {
+VALID_TYPES = {"3D", "2.5D", "ARCHIVAL"}
+VALID_TRANSITIONS = {"cut", "door_wipe", "light_slat", "zoom_into_object", "map_to_3d"}
+TYPE_RANGE = {"3D": (4.0, 7.0), "2.5D": (3.0, 6.0), "ARCHIVAL": (2.5, 5.0)}
+SILENCE_RANGE = (1.5, 3.0)  # shot không có lời (vo_cue rỗng) là khoảng lặng
+MATCH_MIN = 0.6
+RATE_RANGE = (135, 145)
+
+# Khớp core/AUDIO_AND_SYNC_SPEC.md mục 2.1 — sửa cả hai nơi khi đổi.
+SFX_BY_COMPONENT = {
     "ChapterSplatterCard": [("paper_tear", 0.0, -10), ("paint_splat", 0.3, -12)],
-    "PressHighlightCard": [("paper_slide", 0.0, -14), ("marker_stroke", 0.6, -12)],
+    "PressHighlightCard": [("paper_rustle", 0.0, -14), ("marker_stroke", 0.6, -12)],
     "TacticalVectorMap": [("map_whoosh", 0.0, -14), ("ping_marker", 0.8, -16)],
-    "PhosphorCrtHud": [("crt_power_on", 0.0, -12), ("data_beeps", 0.5, -18)],
+    "PhosphorCrtHud": [("crt_hum", 0.0, -20), ("digital_clicks", 0.5, -18)],
     "UnitScaleGrid": [("counter_ticks", 0.0, -18), ("sub_boom", 1.5, -8)],
     "LaserEvidenceBoard": [("photo_pin", 0.0, -12), ("laser_zap", 0.5, -16)],
     "DroneInfraredHud": [("radio_static", 0.0, -20), ("target_lock", 1.0, -12)],
-    "PolaroidDeskScene": [("polaroid_drop", 0.0, -12), ("stamp_thud", 1.2, -8)],
-    "ARCHIVAL": [("projector_click", 0.0, -16)],
+    "PolaroidDeskScene": [("polaroid_drop", 0.0, -12), ("heavy_stamp", 1.2, -8), ("desk_shake", 1.2, -14)],
 }
-TRANSITION_SFX = {
-    "double_door": ("door_slam", -8),
-    "light_slat": ("slat_whoosh", -14),
-    "tv_zoom": ("tv_static_zoom", -14),
-    "studio_zoom": ("studio_whoosh", -14),
-    "map_to_street": ("dive_whoosh", -12),
+# Khớp core/AUDIO_AND_SYNC_SPEC.md mục 2.2.
+SFX_BY_TRANSITION = {
+    "door_wipe": ("heavy_door_slam", 0.0, -8),
+    "light_slat": ("slat_whoosh", 0.0, -14),
+    "zoom_into_object": ("tv_static_zoom", 0.0, -14),
+    "map_to_3d": ("dive_whoosh", 0.0, -12),
 }
-PACING = {"3D": (4.0, 7.0), "2.5D": (3.0, 6.0), "ARCHIVAL": (2.5, 5.0)}
-SILENCE_RANGE = (1.5, 3.0)
-WPM_RANGE = (135, 145)
+SFX_BY_ARCHIVAL = [("projector_click", 0.0, -16)]
 
 
 def fail(message):
@@ -51,79 +59,142 @@ def tokens(text):
 
 def load_json(path):
     if not path.is_file():
-        fail(f"Không thấy {path}")
+        fail(f"không thấy file {path}")
     try:
         return json.loads(path.read_text(encoding="utf-8-sig"))
     except json.JSONDecodeError as error:
         fail(f"{path} sai cú pháp JSON: {error}")
 
 
-def run_whisper(audio, model, language):
-    exe = shutil.which("whisper")
-    if not exe:
-        fail("Chưa có Whisper CLI. Cài bằng: pip install -U openai-whisper")
-    with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run(
-            [exe, str(audio), "--model", model, "--language", language,
-             "--word_timestamps", "True", "--output_format", "json", "--output_dir", tmp],
-            check=True, env={**os.environ, "PYTHONUTF8": "1"},
-        )
-        return load_json(Path(tmp) / f"{audio.stem}.json")
-
-
-def audio_duration(audio):
-    if not (audio.is_file() and shutil.which("ffprobe")):
+def audio_duration(path):
+    if not shutil.which("ffprobe"):
         return None
     result = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(audio)],
-        capture_output=True, text=True, check=True,
-    )
-    return float(result.stdout.strip())
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+        capture_output=True, text=True)
+    try:
+        return float(result.stdout.strip())
+    except ValueError:
+        return None
 
 
-def extract_words(whisper_json):
-    words = []
-    for segment in whisper_json.get("segments", []):
-        for w in segment.get("words", []):
-            words.append({
-                "word": w["word"].strip(),
-                "start": float(w["start"]),
-                "end": float(w["end"]),
-                "probability": round(float(w.get("probability", 0)), 3),
-            })
-    if not words:
-        fail("JSON của Whisper không có word timestamps (cần --word_timestamps True)")
-    return words
+def cuda_available():
+    try:
+        import ctranslate2
+        return ctranslate2.get_cuda_device_count() > 0
+    except Exception:
+        return False
 
 
-def align(scenes, words):
-    """Trả về {chỉ số cảnh: (bắt đầu lời, kết thúc lời, tỷ lệ khớp)} cho cảnh có lời."""
-    script, ranges = [], {}
-    for i, scene in enumerate(scenes):
-        toks = tokens(scene.get("vo_text", ""))
+def load_audio_16k(path):
+    """Giải mã bằng FFmpeg thành float32 mono 16 kHz. Không đi qua PyAV, tránh lệch phiên bản."""
+    import numpy as np
+    if not shutil.which("ffmpeg"):
+        fail("cần ffmpeg trong PATH để đọc file giọng")
+    result = subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(path), "-f", "f32le", "-ac", "1", "-ar", "16000", "-"],
+        capture_output=True)
+    if result.returncode:
+        fail(f"ffmpeg không đọc được {path}: {result.stderr.decode('utf-8', 'replace')[-400:]}")
+    return np.frombuffer(result.stdout, dtype=np.float32)
+
+
+def transcribe(audio, model_name, language):
+    """Trả về (segments, words, tên backend). segments/words có khóa start, end, text."""
+    try:
+        from faster_whisper import WhisperModel
+    except ImportError:
+        WhisperModel = None
+
+    if WhisperModel is not None:
+        # Thử GPU trước. Thiếu thư viện CUDA (cuBLAS, cuDNN) thì lỗi đến lúc nhận dạng, nên thử cả hai bước.
+        attempts = [("cuda", "float16"), ("cpu", "int8")] if cuda_available() else [("cpu", "int8")]
+        audio_array = load_audio_16k(audio)
+        collected, backend, last_error = None, None, None
+        for device, compute in attempts:
+            try:
+                model = WhisperModel(model_name, device=device, compute_type=compute)
+                seg_iter, _ = model.transcribe(audio_array, language=language, word_timestamps=True)
+                collected = list(seg_iter)
+                backend = f"faster-whisper ({device}, {compute})"
+                break
+            except Exception as error:
+                last_error = error
+                print(f"  Không chạy được trên {device}: {error}. Thử thiết bị tiếp theo.")
+        if collected is None:
+            fail(f"faster-whisper không chạy được trên thiết bị nào: {last_error}")
+        segments, words = [], []
+        for i, seg in enumerate(collected):
+            segments.append({"id": i, "start": seg.start, "end": seg.end, "text": seg.text.strip()})
+            for w in seg.words or []:
+                words.append({"text": w.word.strip(), "start": w.start, "end": w.end,
+                              "probability": w.probability})
+        return segments, words, backend
+
+    try:
+        import whisper
+    except ImportError:
+        fail("chưa có faster-whisper hoặc openai-whisper. Cài một trong hai:\n"
+             "  pip install -U faster-whisper\n  pip install -U openai-whisper")
+    model = whisper.load_model(model_name)
+    result = model.transcribe(str(audio), language=language, word_timestamps=True)
+    segments, words = [], []
+    for seg in result["segments"]:
+        segments.append({"id": seg["id"], "start": seg["start"], "end": seg["end"], "text": seg["text"].strip()})
+        for w in seg.get("words", []):
+            words.append({"text": w["word"].strip(), "start": w["start"], "end": w["end"],
+                          "probability": w.get("probability", 0.0)})
+    return segments, words, "openai-whisper"
+
+
+def read_cached(path):
+    data = load_json(path)
+    segments = data.get("segments", [])
+    words = data.get("words")
+    if words is None:
+        words = [w for s in segments for w in s.get("words", [])]
+    normalized = []
+    for w in words:
+        normalized.append({"text": (w.get("text") or w.get("word", "")).strip(),
+                           "start": float(w["start"]), "end": float(w["end"]),
+                           "probability": float(w.get("probability", 0.0))})
+    if not normalized:
+        fail(f"{path} không có word timestamps")
+    clean_segments = [{"id": s.get("id", i), "start": float(s["start"]), "end": float(s["end"]),
+                       "text": s.get("text", "").strip()} for i, s in enumerate(segments)]
+    return clean_segments, normalized, f"cached ({path.name})"
+
+
+def align(shots, words):
+    """Căn từng shot có vo_cue với các từ Whisper nghe được. Trả về {index: {start, end, match}}."""
+    script, spans = [], {}
+    for i, shot in enumerate(shots):
+        toks = tokens(shot.get("vo_cue", ""))
         if toks:
-            ranges[i] = (len(script), len(script) + len(toks))
+            spans[i] = (len(script), len(script) + len(toks))
             script.extend(toks)
     if not script:
-        fail("Storyboard không có vo_text nào")
+        return {}
 
-    heard, heard_word = [], []
-    for index, word in enumerate(words):
-        for tok in tokens(word["word"]):
-            heard.append(tok)
-            heard_word.append(index)
+    heard, owner = [], []
+    for wi, w in enumerate(words):
+        for t in tokens(w["text"]):
+            heard.append(t)
+            owner.append(wi)
+    if not heard:
+        fail("Whisper không trả về từ nào")
 
     times = [None] * len(script)
-    matcher = difflib.SequenceMatcher(a=script, b=heard, autojunk=False)
-    for block in matcher.get_matching_blocks():
-        for k in range(block.size):
-            word = words[heard_word[block.b + k]]
-            times[block.a + k] = (word["start"], word["end"])
-    matched = [t is not None for t in times]
+    matched = [False] * len(script)
+    matcher = difflib.SequenceMatcher(None, script, heard, autojunk=False)
+    for a, b, size in matcher.get_matching_blocks():
+        for k in range(size):
+            w = words[owner[b + k]]
+            times[a + k] = (w["start"], w["end"])
+            matched[a + k] = True
     if not any(matched):
-        fail("Giọng đọc không khớp từ nào với storyboard. Đúng file chưa?")
+        fail("giọng đọc không khớp từ nào với vo_cue. Kiểm tra đúng file và đúng tập chưa.")
 
-    # Nội suy các từ không khớp giữa hai từ khớp gần nhất.
     i = 0
     while i < len(times):
         if times[i] is not None:
@@ -132,114 +203,150 @@ def align(scenes, words):
         j = i
         while j < len(times) and times[j] is None:
             j += 1
-        left = times[i - 1][1] if i else words[0]["start"]
+        left = times[i - 1][1] if i > 0 else 0.0
         right = times[j][0] if j < len(times) else words[-1]["end"]
-        step = max(right - left, 0) / (j - i)
+        step = max(right - left, 0.0) / (j - i)
         for k in range(i, j):
             times[k] = (left + step * (k - i), left + step * (k - i + 1))
         i = j
 
     return {
-        i: (times[a][0], times[b - 1][1], sum(matched[a:b]) / (b - a))
-        for i, (a, b) in ranges.items()
+        index: {"start": times[a][0], "end": times[b - 1][1], "match": sum(matched[a:b]) / (b - a)}
+        for index, (a, b) in spans.items()
     }
 
 
-def scene_starts(scenes, speech, total):
-    """Mốc bắt đầu của từng cảnh, cộng thêm mốc kết thúc video ở cuối."""
-    starts = [0.0] * len(scenes)
+def plan_bounds(shots, spans, total):
+    """Trả về n+1 mốc thời gian liên tiếp cho n shot, cùng danh sách cảnh báo."""
+    n = len(shots)
+    starts = [None] * n
+    for index, span in spans.items():
+        starts[index] = 0.0 if index == 0 else span["start"]
+
     warnings = []
-    i, previous_end = 0, 0.0
-    while i < len(scenes):
-        if i in speech:
-            starts[i] = 0.0 if i == 0 else speech[i][0]
-            previous_end = speech[i][1]
+    prev_end = 0.0
+    i = 0
+    while i < n:
+        if starts[i] is not None:
+            prev_end = spans[i]["end"]
             i += 1
             continue
         j = i
-        while j < len(scenes) and j not in speech:
+        while j < n and starts[j] is None:
             j += 1
-        wanted = [float(scenes[k].get("est_sec", 2)) for k in range(i, j)]
-        gap_start = previous_end if i else 0.0
-        if j < len(scenes):
-            gap_end = speech[j][0]
-        else:
-            gap_end = max(total, gap_start + sum(wanted))
-            total = gap_end
+        gap_start = prev_end
+        gap_end = starts[j] if j < n else total
+        if gap_end < gap_start:
+            warnings.append(f"{shots[i]['id']}: giọng đọc chồng lấn, khoảng lặng bị đặt về 0")
+            gap_end = gap_start
         gap = gap_end - gap_start
+        wanted = [float(shots[k].get("duration_sec", 2.0)) for k in range(i, j)]
         if gap < 0.5 * sum(wanted):
-            warnings.append(
-                f"{scenes[i]['id']}: khoảng lặng trong giọng thu chỉ {gap:.1f}s, cần {sum(wanted):.1f}s")
+            warnings.append(f"SILENCE_SHORT {shots[i]['id']}–{shots[j - 1]['id']}: "
+                            f"khoảng lặng đo được {gap:.1f}s, mục tiêu {sum(wanted):.1f}s")
         cursor = gap_start
-        for k, share in zip(range(i, j), wanted):
+        for k, w in zip(range(i, j), wanted):
             starts[k] = cursor
-            cursor += gap * share / sum(wanted)
+            cursor += gap * w / sum(wanted)
         i = j
+
     return starts + [total], warnings
 
 
-def build_sync(storyboard, words, duration):
-    scenes = storyboard.get("scenes", [])
-    if not scenes:
-        fail("Storyboard không có cảnh nào")
-    ids = [s["id"] for s in scenes]
-    if len(ids) != len(set(ids)):
-        fail("Trùng scene id trong storyboard")
-    fps = storyboard.get("fps", 30)
-    speech = align(scenes, words)
-    total = max(duration or 0, words[-1]["end"])
-    starts, warnings = scene_starts(scenes, speech, total)
+def build_sfx_cues(shot, start, length, fps):
+    planned = []
+    if shot["type"] == "2.5D":
+        planned += SFX_BY_COMPONENT.get(shot["component"], [])
+    if shot["type"] == "ARCHIVAL":
+        planned += SFX_BY_ARCHIVAL
+    transition = shot.get("transition_in", "cut")
+    if transition in SFX_BY_TRANSITION:
+        planned.insert(0, SFX_BY_TRANSITION[transition])
+    for extra in shot.get("extra_sfx", []):
+        planned.append((extra["file"].removesuffix(".wav"), float(extra["offset_sec"]), float(extra["gain_db"])))
 
-    out_scenes, cues = [], []
-    for i, scene in enumerate(scenes):
-        start, end = starts[i], starts[i + 1]
+    cues = []
+    event = shot.get("component") or shot["type"]
+    for name, offset, gain in planned:
+        if offset >= length:
+            continue
+        time = start + offset
+        cues.append({"shot_id": shot["id"], "file": f"{name}.wav", "time": round(time, 3),
+                     "frame": round(time * fps), "gain_db": gain, "event": event})
+    return cues
+
+
+def build_sync(storyboard, segments, words, fps, total, backend, model_name, audio_path):
+    shots = storyboard.get("shots", [])
+    for shot in shots:
+        if shot.get("type") not in VALID_TYPES:
+            fail(f"{shot.get('id')}: type {shot.get('type')!r} không hợp lệ")
+        if shot.get("transition_in", "cut") not in VALID_TRANSITIONS:
+            fail(f"{shot.get('id')}: transition_in {shot.get('transition_in')!r} không hợp lệ")
+        if shot["type"] == "2.5D" and not shot.get("component"):
+            fail(f"{shot['id']}: shot 2.5D thiếu component")
+    ids = [s["id"] for s in shots]
+    if len(ids) != len(set(ids)):
+        fail("trùng shot id trong storyboard")
+
+    spans = align(shots, words)
+    total = max(total, words[-1]["end"]) if words else total
+    bounds, warnings = plan_bounds(shots, spans, total)
+
+    out_shots = []
+    for i, shot in enumerate(shots):
+        start, end = bounds[i], bounds[i + 1]
         start_frame, end_frame = round(start * fps), round(end * fps)
         frames = end_frame - start_frame
         if frames < 1:
-            fail(f"Cảnh {scene['id']} không có thời lượng. Cảnh lặng cần khoảng nghỉ trong giọng thu.")
-        ratio = round(speech[i][2], 2) if i in speech else None
-        if ratio is not None and ratio < 0.6:
-            warnings.append(f"{scene['id']}: khớp thấp ({ratio:.0%}) giữa vo_text và giọng đọc")
-        low, high = PACING.get(scene["type"], (0, 999)) if i in speech else SILENCE_RANGE
+            fail(f"{shot['id']} không có thời lượng. Kiểm tra vo_cue hoặc khoảng lặng trong giọng thu.")
         length = frames / fps
+        ratio = round(spans[i]["match"], 2) if i in spans else None
+        if ratio is not None and ratio < MATCH_MIN:
+            warnings.append(f"LOW_MATCH {shot['id']}: {ratio:.0%} từ khớp vo_cue")
+        if i in spans:
+            low, high = TYPE_RANGE[shot["type"]]
+            label = shot["type"]
+        else:
+            low, high = SILENCE_RANGE
+            label = "khoảng lặng"
         if not low <= length <= high:
-            warnings.append(f"{scene['id']}: dài {length:.1f}s, ngoài dải {low}–{high}s")
-        out_scenes.append({
-            "id": scene["id"], "type": scene["type"], "component": scene.get("component"),
-            "start": round(start, 3), "end": round(end, 3),
-            "startFrame": start_frame, "durationInFrames": frames, "match_ratio": ratio,
-        })
+            warnings.append(f"OUT_OF_RANGE {shot['id']}: dài {length:.1f}s, dải {label} là {low}–{high}s")
+        out_shots.append({"id": shot["id"], "type": shot["type"], "component": shot.get("component"),
+                          "start": round(start, 3), "end": round(end, 3), "startFrame": start_frame,
+                          "durationInFrames": frames, "match_ratio": ratio})
 
-        key = scene.get("component") if scene["type"] == "2.5D" else scene["type"]
-        planned = list(SFX_MAP.get(key, []))
-        transition = scene.get("transition_in", "cut")
-        if transition in TRANSITION_SFX:
-            name, gain = TRANSITION_SFX[transition]
-            planned.insert(0, (name, 0.0, gain))
-        for name, offset, gain in planned:
-            if offset < length:
-                time = start + offset
-                cues.append({
-                    "scene_id": scene["id"], "file": f"{name}.wav", "time": round(time, 3),
-                    "frame": round(time * fps), "gain_db": gain,
-                    "event": transition if name == TRANSITION_SFX.get(transition, ("",))[0] else key,
-                })
+    sfx = []
+    for i, shot in enumerate(shots):
+        start = bounds[i]
+        length = bounds[i + 1] - start
+        sfx += build_sfx_cues(shot, start, length, fps)
 
-    spoken = sum(len(tokens(s.get("vo_text", ""))) for s in scenes)
-    total_sec = starts[-1]
-    wpm = spoken / total_sec * 60
-    if not WPM_RANGE[0] <= wpm <= WPM_RANGE[1]:
-        warnings.append(f"tốc độ đọc {wpm:.0f} từ/phút (tính cả khoảng lặng), mục tiêu {WPM_RANGE[0]}–{WPM_RANGE[1]}")
+    total_frames = round(total * fps)
+    rate = len(words) / total * 60 if total else 0
+    if not RATE_RANGE[0] <= rate <= RATE_RANGE[1]:
+        warnings.append(f"RATE: {rate:.0f} từ/phút, mục tiêu {RATE_RANGE[0]}–{RATE_RANGE[1]}")
 
     return {
         "schema_version": "1.0",
         "episode_id": storyboard.get("episode_id"),
+        "audio_file": audio_path,
+        "language": storyboard.get("language", "vi"),
         "fps": fps,
-        "duration_sec": round(total_sec, 3),
-        "words": [{**w, "startFrame": round(w["start"] * fps), "endFrame": round(w["end"] * fps)}
+        "model": model_name,
+        "backend": backend,
+        "duration_sec": round(total_frames / fps, 3),
+        "duration_frames": total_frames,
+        "words_per_minute": round(rate, 1),
+        "segments": [{**s, "start": round(s["start"], 3), "end": round(s["end"], 3),
+                      "startFrame": round(s["start"] * fps), "endFrame": round(s["end"] * fps)}
+                     for s in segments],
+        "words": [{**w, "start": round(w["start"], 3), "end": round(w["end"], 3),
+                   "probability": round(w["probability"], 3),
+                   "startFrame": round(w["start"] * fps), "endFrame": round(w["end"] * fps)}
                   for w in words],
-        "scenes": out_scenes,
-        "sfx_cues": cues,
+        "shots": out_shots,
+        "sfx_cues": sfx,
         "warnings": warnings,
     }
 
@@ -248,31 +355,44 @@ def main():
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("episode", type=Path)
-    parser.add_argument("--audio", type=Path, help="mặc định <tập>/02_audio/vo.wav")
-    parser.add_argument("--model", default="medium")
+    parser.add_argument("--audio", type=Path, required=True, help="file giọng đọc, ví dụ 02_audio/vo.wav")
+    parser.add_argument("--output", type=Path, required=True, help="transcript_sync.json đầu ra")
+    parser.add_argument("--fps", type=int, default=30, help="mặc định 30")
+    parser.add_argument("--model", default="medium", help="medium (mặc định) hoặc large-v3")
     parser.add_argument("--language", default="vi")
-    parser.add_argument("--from-json", type=Path, help="dùng JSON Whisper có sẵn")
+    parser.add_argument("--storyboard", type=Path, help="storyboard.json để căn shot; bỏ trống thì chỉ xuất lời")
+    parser.add_argument("--from-json", type=Path, help="dùng JSON Whisper có sẵn, không nạp model")
     args = parser.parse_args()
 
-    storyboard = load_json(args.episode / "01_script" / "storyboard.json")
-    audio = args.audio or args.episode / "02_audio" / "vo.wav"
-    if args.from_json:
-        whisper_json = load_json(args.from_json)
-    else:
-        if not audio.is_file():
-            fail(f"Không thấy file giọng: {audio}")
-        whisper_json = run_whisper(audio, args.model, args.language)
+    if args.fps not in (24, 25, 30, 50, 60):
+        fail(f"--fps {args.fps} không được hỗ trợ")
+    storyboard = {}
+    if args.storyboard:
+        storyboard = load_json(args.storyboard)
+        if storyboard.get("fps", args.fps) != args.fps:
+            fail(f"fps của storyboard ({storyboard['fps']}) khác --fps ({args.fps})")
+    if not args.audio.is_file() and not args.from_json:
+        fail(f"không thấy file giọng {args.audio}")
 
-    sync = build_sync(storyboard, extract_words(whisper_json), audio_duration(audio))
-    sync["audio_file"] = "02_audio/vo.wav"
+    if args.from_json:
+        segments, words, backend = read_cached(args.from_json)
+        model_name = "cached"
+    else:
+        segments, words, backend = transcribe(args.audio, args.model, args.language)
+        model_name = args.model
+    if not words:
+        fail("Whisper không nhận được từ nào trong file giọng. Kiểm tra file có tiếng nói không, đúng ngôn ngữ chưa.")
+
+    duration = audio_duration(args.audio) if args.audio.is_file() else None
+    total = duration if duration else (words[-1]["end"] if words else 0.0)
+    sync = build_sync(storyboard, segments, words, args.fps, total, backend, model_name,
+                      args.audio.as_posix())
     sync["language"] = args.language
 
-    out = args.episode / "02_audio" / "transcript_sync.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(sync, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Đã ghi {out}: {len(sync['scenes'])} cảnh, {sync['duration_sec']:.1f}s, "
-          f"{len(sync['sfx_cues'])} SFX cue")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(sync, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Đã ghi {args.output}: {len(sync['words'])} từ, {len(sync['shots'])} shot, "
+          f"{sync['duration_sec']:.2f}s, {len(sync['sfx_cues'])} SFX cue, {sync['words_per_minute']} từ/phút")
     for warning in sync["warnings"]:
         print(f"  CẢNH BÁO {warning}")
 

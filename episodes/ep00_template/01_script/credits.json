@@ -1,14 +1,17 @@
 {
   "schema_version": "1.0",
   "episode_id": "ep00_template",
-  "credits": [
-    {"role": "Script", "names": ["[Tên]"]},
-    {"role": "Fact-Checking", "names": ["[Tên]"]},
-    {"role": "Voice-Over", "names": ["[Tên]"]},
-    {"role": "Art Direction", "names": ["[Tên]"]},
-    {"role": "3D Animation", "names": ["[Tên]"]},
-    {"role": "2D Animation", "names": ["[Tên]"]},
-    {"role": "Sound Design", "names": ["[Tên]"]},
-    {"role": "Sound Mix", "names": ["[Tên]"]}
+  "note": "Vai trò có names rỗng sẽ bị ẩn trong EndCreditsPanel. Thứ tự cố định theo core/COMPLIANCE_AND_CITATIONS.md mục 5.",
+  "roles": [
+    {"role": "Editorial Supervision", "role_vi": "Giám sát biên tập", "names": []},
+    {"role": "Script", "role_vi": "Kịch bản", "names": []},
+    {"role": "Fact-Checking", "role_vi": "Kiểm chứng", "names": []},
+    {"role": "Voice-Over", "role_vi": "Lời đọc", "names": []},
+    {"role": "Art Direction", "role_vi": "Chỉ đạo mỹ thuật", "names": []},
+    {"role": "3D Animation", "role_vi": "Hoạt hình 3D", "names": []},
+    {"role": "2D Animation", "role_vi": "Hoạt hình 2D", "names": []},
+    {"role": "Sound Design", "role_vi": "Thiết kế âm thanh", "names": []},
+    {"role": "Sound Mix", "role_vi": "Hòa âm", "names": []},
+    {"role": "Production Coordination", "role_vi": "Điều phối sản xuất", "names": []}
   ]
 }

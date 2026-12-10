@@ -41,7 +41,7 @@ Offset tính bằng giây từ đầu shot. Gain là dB.
 | `ChapterSplatterCard` | `paper_tear` · 0.0 · −10 | `paint_splat` · 0.3 · −12 |
 | `PressHighlightCard` | `paper_rustle` · 0.0 · −14 | `marker_stroke` · 0.6 · −12 |
 | `TacticalVectorMap` | `map_whoosh` · 0.0 · −14 | `ping_marker` · 0.8 · −16 |
-| `PhosphorCrtHud` | `crt_hum` · 0.0 · −20 (lặp suốt shot) | `digital_clicks` · 0.5 · −18 |
+| `PhosphorCrtHud` | `crt_hum` · 0.0 · −20 (file phải dài ít nhất bằng shot; pipeline không lặp file) | `digital_clicks` · 0.5 · −18 |
 | `UnitScaleGrid` | `counter_ticks` · 0.0 · −18 | `sub_boom` · 1.5 · −8 (lúc zoom-out xong) |
 | `LaserEvidenceBoard` | `photo_pin` · 0.0 · −12 | `laser_zap` · 0.5 · −16 |
 | `DroneInfraredHud` | `radio_static` · 0.0 · −20 | `target_lock` · 1.0 · −12 |
@@ -116,7 +116,7 @@ Cấu trúc đầy đủ:
     {"id": 0, "start": 0.12, "end": 4.80, "text": "Hai giờ sáng, một người đàn ông ngồi một mình dưới ánh đèn đỏ."}
   ],
   "words": [
-    {"word": "Hai", "start": 0.12, "end": 0.38, "startFrame": 4, "endFrame": 11, "probability": 0.97}
+    {"text": "Hai", "start": 0.12, "end": 0.38, "startFrame": 4, "endFrame": 11, "probability": 0.97}
   ],
   "shots": [
     {
@@ -205,5 +205,5 @@ Lệnh đầy đủ nằm trong `audio_kit/presets/ffmpeg_master.md`.
 
 ## 7. Ghi chú cho ngoại ngữ
 
-- Đoạn có lời ngoại ngữ gốc: `ForeignQuoteBubble` có `voMuted: true`. VO tiếng Việt nghỉ trong suốt đoạn đó, Music giảm thêm `3 dB`, Ambience giữ nguyên.
-- Audio gốc được giữ trong `02_audio/foreign/<shot_id>.wav`, có entry trong `sources.json`.
+- Đoạn có lời ngoại ngữ gốc (ví dụ phát thanh tiếng Đức): VO tiếng Việt **nghỉ thật trong file thu**. Pipeline không tự tắt VO, nên người thu phải chừa khoảng lặng đúng bằng thời lượng `ForeignQuoteBubble`.
+- Audio gốc được giữ trong `02_audio/foreign/<shot_id>.wav`, có entry trong `sources.json`. Pipeline không đọc thư mục này; người dựng ghép nó vào `extra_sfx` của shot nếu cần.

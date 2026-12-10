@@ -89,6 +89,16 @@ Quy tắc:
 - Cấp 3 chỉ dùng trong shot có `character_level: 3` trong storyboard. Số shot cấp 3 tối đa `3` mỗi tập.
 - Mỗi tập có tối đa `5` nhân vật có tên. Nhân vật thứ 6 phải là cấp 1 không tên.
 
+Khai báo trong storyboard:
+
+| Trường | Giá trị | Áp dụng |
+| --- | --- | --- |
+| `character_level` | `1`, `2`, `3` hoặc `null` (không có nhân vật) | Mọi shot 3D |
+| `identity_marker` | `glasses`, `hair`, `tie`, `blur_strip` | Chỉ cấp 2 |
+| `mannequin_tone` | `grey` hoặc `white` | Tùy chọn. Mặc định: cấp 1 là `grey`, cấp 2–3 là `white` |
+
+Cấp 3 cần asset `blender_kit/characters/face_closeup.blend` chứa object tên `Face`. Thiếu asset thì script dừng với thông báo rõ, không render thay bằng mannequin.
+
 ---
 
 ## 5. Camera
@@ -114,6 +124,23 @@ Depth of field luôn bật. Điểm lấy nét là một empty (`focus`) đặt 
 - Nội suy **tuyến tính** (`LINEAR`), không ease. Chuyển động bắt đầu ở frame 1 và chưa dừng ở frame cuối.
 - Shot dài hơn 5 giây: giữ nguyên vận tốc, tăng biên độ theo tỷ lệ (ví dụ 7 giây thì `0.14–0.42 m`); nhưng không vượt `0.3 m` mỗi 5 giây. Nếu cần chuyển động lớn hơn, chia thành hai shot.
 - Shot ngắn hơn 4 giây không được dùng 3D (theo nhịp xem, 3D tối thiểu 4s).
+
+### 5.3 Khai báo trong storyboard
+
+`build_shot.py` đọc chuyển động từ storyboard, không đoán:
+
+```json
+"camera_motion": {"type": "dolly_in", "amount": 0.2, "lens_mm": 65, "fstop": 2.2}
+```
+
+| Trường | Đơn vị | Dải hợp lệ |
+| --- | --- | --- |
+| `type` | — | `dolly_in`, `dolly_out`, `orbit` |
+| `amount` | m với dolly, độ với orbit | `0.1–0.3` với dolly; `3–8` với orbit |
+| `lens_mm` | mm | `24–85` |
+| `fstop` | — | `1.8–2.8` |
+
+Script từ chối shot nếu `amount` nằm ngoài dải.
 
 ### 5.3 Mã khởi tạo
 

@@ -76,8 +76,10 @@ Schema đầy đủ. Mọi trường bắt buộc trừ khi ghi "tùy chọn".
 Lệnh:
 
 ```powershell
-python pipeline/archival_prep.py --sources episodes/<tập>/01_script/sources.json --input-dir episodes/<tập>/archival --output-dir episodes/<tập>/archival/prepared
+python pipeline/archival_prep.py --sources episodes/<tập>/01_script/sources.json --input-dir episodes/<tập> --output-dir episodes/<tập>/archival/prepared
 ```
+
+`--input-dir` là thư mục gốc để nối với trường `file` (ví dụ `archival/raw/clip01.mp4`), thường là thư mục tập. `--dry-run` kiểm tra toàn bộ mà không gọi FFmpeg.
 
 Đầu ra: `archival/prepared/<source_id>.mp4`.
 

@@ -1,9 +1,17 @@
 #!/usr/bin/env python3
-"""Cắt tư liệu theo sources.json: 2.5–6s, 1920x1080@30, che pixel, thêm grain.
+"""Chuẩn hóa tư liệu archival theo sources.json.
 
-    python pipeline/archival_prep.py episodes/<tập> [--dry-run]
+Ví dụ (PowerShell, một dòng):
+    python pipeline/archival_prep.py --sources episodes/ep01/01_script/sources.json --input-dir episodes/ep01 --output-dir episodes/ep01/archival/prepared
 
-Đầu ra: <tập>/archival/prepared/<scene_id>.mp4 (không có tiếng).
+Với mỗi nguồn có type archival_*:
+  1. Kiểm tra: giấy phép, độ dài clip 2.5–6.0 s, vùng che hợp lệ, file có tồn tại.
+  2. Cắt clip từ clip_in_sec trong clip_duration_sec.
+  3. Đưa về 1920x1080, 30 fps, yuv420p, nền mờ nếu lệch tỷ lệ.
+  4. Pixelate đúng censor_boxes (nếu needs_censor), thêm grain nhẹ, bỏ tiếng.
+
+Đầu ra: <output-dir>/<source_id>.mp4. Quy tắc: core/COMPLIANCE_AND_CITATIONS.md mục 2–3.
+--dry-run chỉ kiểm tra và in kế hoạch, không gọi FFmpeg.
 """
 import argparse
 import json
@@ -16,29 +24,44 @@ WIDTH, HEIGHT, FPS = 1920, 1080, 30
 MIN_SEC, MAX_SEC = 2.5, 6.0
 PIXEL = 32
 GRAIN = 8
+BAD_LICENSE = {"", "TODO", "UNKNOWN"}
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".tif", ".tiff"}
 
 
-def check(source, clip, episode):
-    """Trả về danh sách lỗi của một đoạn cắt."""
+def validate(source, input_dir):
     errors = []
-    where = f"{source['id']} → {clip.get('scene_id', '?')}"
-    if str(source.get("license", "")).strip().upper() in ("", "TODO", "UNKNOWN"):
-        errors.append(f"{where}: chưa khai giấy phép (license)")
-    duration = clip.get("duration_sec", 0)
-    if not MIN_SEC <= duration <= MAX_SEC:
-        errors.append(f"{where}: duration_sec={duration}, phải trong {MIN_SEC}–{MAX_SEC}s")
-    local = source.get("local_file")
-    if not local or not (episode / local).is_file():
-        errors.append(f"{where}: không thấy file {local}")
-    for box in clip.get("censor", []):
-        x, y, w, h = (box.get(k, -1) for k in ("x", "y", "w", "h"))
-        if not (0 <= x < 1 and 0 <= y < 1 and 0 < w <= 1 - x + 1e-9 and 0 < h <= 1 - y + 1e-9):
-            errors.append(f"{where}: vùng che ngoài khung {box}")
+    sid = source["id"]
+    license_value = str(source.get("license", "")).strip()
+    if license_value.upper() in BAD_LICENSE:
+        errors.append(f"{sid}: license không hợp lệ ({license_value!r})")
+
+    clip = source.get("clip_duration_sec")
+    if not isinstance(clip, (int, float)) or not MIN_SEC <= clip <= MAX_SEC:
+        errors.append(f"{sid}: clip_duration_sec={clip!r}, phải trong {MIN_SEC}–{MAX_SEC} s")
+    if source.get("clip_in_sec", -1) < 0:
+        errors.append(f"{sid}: clip_in_sec không được âm")
+    if not source.get("used_in"):
+        errors.append(f"{sid}: used_in trống, không biết tư liệu dùng cho shot nào")
+
+    path = input_dir / str(source.get("file") or "")
+    if not source.get("file") or not path.is_file():
+        errors.append(f"{sid}: không thấy file {source.get('file')!r} trong {input_dir}")
+
+    boxes = source.get("censor_boxes", [])
+    if source.get("needs_censor") and not boxes:
+        errors.append(f"{sid}: CENSOR_BOXES_EMPTY — needs_censor là true nhưng không có censor_boxes")
+    for box in boxes:
+        x, y, w, h = box["x"], box["y"], box["w"], box["h"]
+        if min(x, y) < 0 or w <= 0 or h <= 0 or x + w > 1 + 1e-9 or y + h > 1 + 1e-9:
+            errors.append(f"{sid}: censor_box ngoài khung 0–1: {box}")
+        if box["start"] < 0 or box["end"] <= box["start"] or box["end"] > clip + 1e-9:
+            errors.append(f"{sid}: censor_box có thời gian ngoài clip: {box}")
     return errors
 
 
-def video_filter(source, clip):
+def build_graph(source):
+    """Trả về (chuỗi filter_complex, danh sách hộp che)."""
+    boxes = source.get("censor_boxes", [])
     chain = [
         f"[0:v]fps={FPS},split[a][b]",
         f"[a]scale={WIDTH}:{HEIGHT}:force_original_aspect_ratio=increase,crop={WIDTH}:{HEIGHT},"
@@ -47,76 +70,71 @@ def video_filter(source, clip):
         "[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1[v0]",
     ]
     last = "v0"
-    boxes = clip.get("censor", [])
-    full_frame = not boxes and source.get("sensitivity", "none") != "none"
-    if full_frame:
-        chain.append(f"[{last}]pixelize=w={PIXEL * 2}:h={PIXEL * 2}[vfull]")
-        last = "vfull"
     for i, box in enumerate(boxes):
-        x, y = int(box["x"] * WIDTH) // 2 * 2, int(box["y"] * HEIGHT) // 2 * 2
+        x = int(box["x"] * WIDTH) // 2 * 2
+        y = int(box["y"] * HEIGHT) // 2 * 2
         w = max(int(box["w"] * WIDTH) // 2 * 2, PIXEL)
         h = max(int(box["h"] * HEIGHT) // 2 * 2, PIXEL)
-        start, end = box.get("start", 0), box.get("end", clip["duration_sec"])
         chain.append(f"[{last}]split[base{i}][cut{i}]")
         chain.append(f"[cut{i}]crop={w}:{h}:{x}:{y},pixelize=w={PIXEL}:h={PIXEL}[pix{i}]")
-        chain.append(f"[base{i}][pix{i}]overlay={x}:{y}:enable='between(t,{start},{end})'[v{i + 1}]")
+        chain.append(f"[base{i}][pix{i}]overlay={x}:{y}:enable='between(t,{box['start']},{box['end']})'[v{i + 1}]")
         last = f"v{i + 1}"
-    chain.append(f"[{last}]noise=alls={GRAIN}:allf=t+u,format=yuv420p[out]")
-    return ";".join(chain), full_frame
+    chain.append(f"[{last}]noise=alls={GRAIN}:allf=t+u,format=yuv420p,setrange=tv[out]")
+    return ";".join(chain)
 
 
-def command(episode, source, clip, out):
-    path = episode / source["local_file"]
+def ffmpeg_command(source, input_dir, out):
+    path = input_dir / source["file"]
+    duration = str(source["clip_duration_sec"])
     if path.suffix.lower() in IMAGE_SUFFIXES:
-        input_args = ["-loop", "1", "-i", str(path)]
+        inputs = ["-loop", "1", "-framerate", str(FPS), "-i", str(path)]
     else:
-        input_args = ["-ss", str(clip.get("in_sec", 0)), "-i", str(path)]
-    graph, full_frame = video_filter(source, clip)
-    return ["ffmpeg", "-y", "-v", "error", *input_args, "-filter_complex", graph, "-map", "[out]",
-            "-t", str(clip["duration_sec"]), "-an", "-c:v", "libx264", "-crf", "14",
-            "-preset", "slow", str(out)], full_frame
+        inputs = ["-ss", str(source["clip_in_sec"]), "-i", str(path)]
+    return ["ffmpeg", "-y", "-v", "error", *inputs, "-t", duration,
+            "-filter_complex", build_graph(source), "-map", "[out]", "-an",
+            "-c:v", "libx264", "-crf", "16", "-preset", "slow", "-pix_fmt", "yuv420p", str(out)]
 
 
 def main():
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("episode", type=Path)
-    parser.add_argument("--dry-run", action="store_true", help="chỉ kiểm tra, không encode")
+    parser.add_argument("--sources", type=Path, required=True, help="đường dẫn sources.json")
+    parser.add_argument("--input-dir", type=Path, required=True,
+                        help="thư mục gốc để nối với trường file, thường là thư mục tập")
+    parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
 
-    path = args.episode / "01_script" / "sources.json"
     try:
-        sources = json.loads(path.read_text(encoding="utf-8-sig"))["sources"]
-    except (OSError, json.JSONDecodeError, KeyError) as error:
-        sys.exit(f"LỖI: không đọc được {path}: {error}")
-
-    jobs = [(s, c) for s in sources if s.get("type", "").startswith("archival_")
-            for c in s.get("clips", [])]
-    if not jobs:
-        print("Không có đoạn archival nào trong sources.json")
+        data = json.loads(args.sources.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError) as error:
+        sys.exit(f"LỖI: không đọc được {args.sources}: {error}")
+    sources = [s for s in data.get("sources", []) if s.get("type", "").startswith("archival_")]
+    if not sources:
+        print("Không có nguồn archival nào trong sources.json.")
         return
 
-    errors = [e for s, c in jobs for e in check(s, c, args.episode)]
+    errors = [e for s in sources for e in validate(s, args.input_dir)]
     if errors:
         sys.exit("LỖI:\n  " + "\n  ".join(errors))
+
     if not args.dry_run and not shutil.which("ffmpeg"):
         sys.exit("LỖI: không thấy ffmpeg trong PATH")
-
-    out_dir = args.episode / "archival" / "prepared"
     if not args.dry_run:
-        out_dir.mkdir(parents=True, exist_ok=True)
-    for source, clip in jobs:
-        out = out_dir / f"{clip['scene_id']}.mp4"
-        cmd, full_frame = command(args.episode, source, clip, out)
-        if full_frame:
-            print(f"  CẢNH BÁO {clip['scene_id']}: nguồn nhạy cảm không khai vùng che → pixelate toàn khung")
+        args.output_dir.mkdir(parents=True, exist_ok=True)
+
+    for source in sources:
+        out = args.output_dir / f"{source['id']}.mp4"
+        boxes = len(source.get("censor_boxes", []))
+        print(f"{source['id']} → {out.name}: clip {source['clip_duration_sec']} s, "
+              f"{boxes} hộp che, dùng cho {', '.join(source['used_in'])}")
         if args.dry_run:
-            print(f"[dry-run] {source['id']} → {out}")
             continue
-        if subprocess.run(cmd).returncode:
-            sys.exit(f"LỖI: ffmpeg thất bại ở {clip['scene_id']}")
-        print(f"Đã tạo {out}")
+        result = subprocess.run(ffmpeg_command(source, args.input_dir, out))
+        if result.returncode:
+            sys.exit(f"LỖI: ffmpeg thất bại với {source['id']}")
+    print("Dry-run: không lỗi." if args.dry_run else f"Đã tạo {len(sources)} file trong {args.output_dir}")
 
 
 if __name__ == "__main__":

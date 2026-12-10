@@ -328,7 +328,7 @@ type ForeignQuoteBubbleProps = {
 
 - `style: 'typewriter'`: gõ theo tốc độ giọng gốc (từ `transcript_sync` nếu có), chữ `mono`, phát sáng amber.
 - `style: 'subtitle'`: phụ đề sạch, hiện song song nguyên văn và bản dịch.
-- Khi bubble đang hiện, `ShotProps` của shot đó đặt `voMuted: true`, và pipeline giảm VO trong khoảng đó (xem spec audio).
+- Khi bubble đang hiện, VO tiếng Việt đã nghỉ sẵn trong file thu. Pipeline không xử lý VO riêng cho bubble (xem `core/AUDIO_AND_SYNC_SPEC.md` mục 7).
 
 ---
 
