@@ -1,0 +1,23 @@
+{
+  "name": "kenh3ddcmviet-remotion-kit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Remotion 2.5D component & overlay kit for kenh3ddcmviet (30fps, Vietnamese-safe, 16GB RAM optimized)",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render:smoke": "remotion render src/index.ts SmokeTest10s out/smoke_test_10s.mp4 --concurrency=2",
+    "render:gallery": "remotion render src/index.ts ComponentGallery out/component_gallery.mp4 --concurrency=2",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.234",
+    "@remotion/google-fonts": "4.0.234",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.234"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.12",
+    "typescript": "5.6.3"
+  }
+}

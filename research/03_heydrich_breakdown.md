@@ -87,7 +87,7 @@ Radio xuất hiện hai lần quanh đoạn phát thanh: đạo cụ trở thàn
 
 ## 4. Âm thanh
 
-**Quan sát.** Phát thanh tiếng Đức gốc được giữ nguyên audio, kèm bong bóng chữ máy đánh chữ phát sáng. Đoạn này bắt đầu ở `part_006`; mốc kết thúc trong ghi chép gốc là `00:7`, không đọc được chính xác, cần xem lại video nếu cần con số.
+**Quan sát.** Phát thanh tiếng Đức gốc được giữ nguyên audio, kèm bong bóng chữ máy đánh chữ phát sáng. Đoạn này kéo dài `part_006 (00:53) – part_007 (00:11)`.
 
 **Dựng lại.** `ForeignQuoteBubble` với `style: "typewriter"`. Gõ chữ theo tốc độ giọng gốc.
 
