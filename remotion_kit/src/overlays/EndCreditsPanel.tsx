@@ -1,87 +1,47 @@
 import React from 'react';
-import { interpolate, useCurrentFrame } from 'remotion';
-import { COLORS, FERN_EASING, FONTS } from '../styles/theme';
+import {interpolate, useCurrentFrame} from 'remotion';
+import {FERN_EASING, FONTS} from '../styles/theme';
+import type {CreditRole} from '../types';
 
-export interface CreditEntry {
-  role: string;
-  name: string;
-}
+export type EndCreditsPanelProps = {
+  roles: CreditRole[];
+};
 
-export interface EndCreditsPanelProps {
-  channelName?: string;
-  credits: CreditEntry[];
-}
-
-export const EndCreditsPanel: React.FC<EndCreditsPanelProps> = ({
-  channelName = 'kenh3ddcmviet',
-  credits,
-}) => {
+export const EndCreditsPanel: React.FC<EndCreditsPanelProps> = ({roles}) => {
   const frame = useCurrentFrame();
-  const slideX = interpolate(frame, [0, 20], [-420, 0], {
-    easing: FERN_EASING,
-    extrapolateRight: 'clamp',
-  });
-  const opacity = interpolate(frame, [0, 16], [0, 1], { extrapolateRight: 'clamp' });
+  const filled = roles.filter((r) => r.names.length > 0); // vai trò chưa có tên thì ẩn
+  if (filled.length === 0) return null;
+  const slide = interpolate(frame, [0, 14], [60, 0], {easing: FERN_EASING, extrapolateRight: 'clamp'});
+  const opacity = interpolate(frame, [0, 10], [0, 1], {extrapolateRight: 'clamp'});
 
   return (
     <div
       style={{
         position: 'absolute',
-        top: 64,
-        bottom: 64,
-        left: 48,
-        width: 390,
-        backgroundColor: 'rgba(11, 20, 24, 0.82)',
-        borderLeft: `3px solid ${COLORS.accentRed}`,
-        padding: '32px 28px',
+        top: 0,
+        bottom: 0,
+        left: 0,
+        width: '32%',
+        backgroundColor: 'rgba(0, 0, 0, 0.6)',
+        padding: '48px 56px',
         display: 'flex',
         flexDirection: 'column',
-        justifyContent: 'space-between',
-        transform: `translateX(${slideX}px)`,
+        justifyContent: 'center',
+        gap: 22,
+        transform: `translateX(${slide}px)`,
         opacity,
       }}
     >
-      <div
-        style={{
-          fontFamily: FONTS.display,
-          fontSize: 22,
-          fontWeight: 800,
-          letterSpacing: 1.5,
-          color: COLORS.textPrimary,
-          textTransform: 'uppercase',
-          marginBottom: 18,
-        }}
-      >
-        {channelName}
-      </div>
-
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {credits.map((item, idx) => (
-          <div key={idx} style={{ display: 'flex', flexDirection: 'column' }}>
-            <span
-              style={{
-                fontFamily: FONTS.mono,
-                fontSize: 11,
-                textTransform: 'uppercase',
-                letterSpacing: 1.1,
-                color: COLORS.textMuted,
-              }}
-            >
-              {item.role}
-            </span>
-            <span
-              style={{
-                fontFamily: FONTS.sans,
-                fontSize: 16,
-                fontWeight: 600,
-                color: COLORS.textPrimary,
-              }}
-            >
-              {item.name}
-            </span>
+      {filled.map((r) => (
+        <div key={r.role}>
+          <div style={{fontFamily: FONTS.serif, fontSize: 16, color: '#C9CED6'}}>
+            {r.role} · {r.roleVi}
           </div>
-        ))}
-      </div>
+          <div style={{fontFamily: FONTS.sans, fontSize: 24, fontWeight: 600, color: '#FFFFFF'}}>
+            {r.names.join(', ')}
+          </div>
+        </div>
+      ))}
     </div>
   );
 };

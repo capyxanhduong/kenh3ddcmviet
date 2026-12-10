@@ -1,39 +1,35 @@
 import React from 'react';
-import { AbsoluteFill } from 'remotion';
+import {AbsoluteFill, useCurrentFrame} from 'remotion';
+import type {Frame, Norm} from '../types';
 
-export interface CensorBox {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  blurPx?: number;
-}
+export type CensorPixelMaskProps = {
+  boxes: {x: Norm; y: Norm; w: Norm; h: Norm; start: Frame; end: Frame}[];
+  pixelSize: number;
+};
 
-export interface CensorPixelMaskProps {
-  boxes: CensorBox[];
-}
-
-export const CensorPixelMask: React.FC<CensorPixelMaskProps> = ({ boxes }) => {
-  if (!boxes || boxes.length === 0) return null;
+// Lớp này làm mờ mạnh vùng cần che (độ mờ theo pixelSize). Clip archival đã được
+// pixelate thật bởi pipeline/archival_prep.py; đây là lớp bảo vệ thứ hai.
+export const CensorPixelMask: React.FC<CensorPixelMaskProps> = ({boxes, pixelSize}) => {
+  const frame = useCurrentFrame();
 
   return (
-    <AbsoluteFill style={{ pointerEvents: 'none' }}>
-      {boxes.map((b, idx) => (
-        <div
-          key={idx}
-          style={{
-            position: 'absolute',
-            left: b.x,
-            top: b.y,
-            width: b.w,
-            height: b.h,
-            backdropFilter: `blur(${b.blurPx ?? 18}px)`,
-            WebkitBackdropFilter: `blur(${b.blurPx ?? 18}px)`,
-            backgroundColor: 'rgba(11, 20, 24, 0.28)',
-            border: '1px solid rgba(255,255,255,0.12)',
-          }}
-        />
-      ))}
+    <AbsoluteFill style={{pointerEvents: 'none'}}>
+      {boxes
+        .filter((b) => frame >= b.start && frame < b.end)
+        .map((b, i) => (
+          <div
+            key={i}
+            style={{
+              position: 'absolute',
+              left: `${b.x * 100}%`,
+              top: `${b.y * 100}%`,
+              width: `${b.w * 100}%`,
+              height: `${b.h * 100}%`,
+              backdropFilter: `blur(${pixelSize}px)`,
+              backgroundColor: 'rgba(11, 20, 24, 0.35)',
+            }}
+          />
+        ))}
     </AbsoluteFill>
   );
 };

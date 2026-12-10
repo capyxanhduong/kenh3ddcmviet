@@ -1,38 +1,37 @@
 import React from 'react';
-import { interpolate, useCurrentFrame } from 'remotion';
-import { FONTS } from '../styles/theme';
+import {interpolate, useCurrentFrame} from 'remotion';
+import {FONTS} from '../styles/theme';
+import type {BadgeKind, Frame} from '../types';
 
-export interface TopRightBadgeProps {
-  text: '' | 'Simplified visualization' | 'AD';
-}
+export type TopRightBadgeProps = {
+  kind: BadgeKind;
+  startFrame: Frame;
+  endFrame: Frame;
+};
 
-export const TopRightBadge: React.FC<TopRightBadgeProps> = ({ text }) => {
+export const TopRightBadge: React.FC<TopRightBadgeProps> = ({kind, startFrame, endFrame}) => {
   const frame = useCurrentFrame();
-  if (!text) return null;
-
-  const opacity = interpolate(frame, [0, 8], [0, 0.85], { extrapolateRight: 'clamp' });
-  const isAd = text === 'AD';
+  if (frame < startFrame || frame >= endFrame) return null;
+  const opacity = interpolate(frame - startFrame, [0, 8], [0, 1], {extrapolateRight: 'clamp'});
 
   return (
     <div
       style={{
         position: 'absolute',
-        top: 24,
-        right: 32,
-        fontFamily: FONTS.mono,
-        fontSize: isAd ? 15 : 13,
-        fontWeight: isAd ? 700 : 400,
-        letterSpacing: isAd ? 1.5 : 0.4,
-        color: '#F2F4F7',
-        border: isAd ? '1.5px solid rgba(255,255,255,0.75)' : '1px solid rgba(255,255,255,0.28)',
-        backgroundColor: 'rgba(11, 20, 24, 0.65)',
-        padding: isAd ? '4px 12px' : '5px 12px',
-        borderRadius: 3,
+        top: 48,
+        right: 48,
+        fontFamily: FONTS.sans,
+        fontSize: 13,
+        fontWeight: kind === 'AD' ? 700 : 400,
+        color: '#FFFFFF',
+        backgroundColor: 'rgba(0, 0, 0, 0.6)',
+        padding: '5px 12px',
+        borderRadius: 4,
         opacity,
         pointerEvents: 'none',
       }}
     >
-      {text}
+      {kind}
     </div>
   );
 };

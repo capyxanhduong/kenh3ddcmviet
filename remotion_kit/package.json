@@ -4,9 +4,10 @@
   "private": true,
   "description": "Remotion 2.5D component & overlay kit for kenh3ddcmviet (30fps, Vietnamese-safe, 16GB RAM optimized)",
   "scripts": {
-    "studio": "remotion studio src/index.ts",
-    "render:smoke": "remotion render src/index.ts SmokeTest10s out/smoke_test_10s.mp4 --concurrency=2",
-    "render:gallery": "remotion render src/index.ts ComponentGallery out/component_gallery.mp4 --concurrency=2",
+    "studio": "node scripts/remotion.mjs studio src/index.ts",
+    "render:smoke": "node scripts/remotion.mjs render src/index.ts SmokeTest10s out/smoke_test_10s.mp4 --concurrency=2",
+    "render:episode": "node scripts/remotion.mjs episode",
+    "render:gallery": "node scripts/remotion.mjs render src/index.ts ComponentGallery out/component_gallery.mp4 --concurrency=2",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

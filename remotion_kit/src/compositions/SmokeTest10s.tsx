@@ -1,47 +1,61 @@
 import React from 'react';
-import { AbsoluteFill, Sequence } from 'remotion';
-import { ChapterSplatterCard } from '../components/fern/ChapterSplatterCard';
-import { PressHighlightCard } from '../components/fern/PressHighlightCard';
-import { UnitScaleGrid } from '../components/fern/UnitScaleGrid';
-import { SourceCitation } from '../overlays/SourceCitation';
-import { FilmGrainOverlay } from '../styles/FilmGrainOverlay';
+import {AbsoluteFill, Sequence} from 'remotion';
+import {ChapterSplatterCard} from '../components/fern/ChapterSplatterCard';
+import {PressHighlightCard} from '../components/fern/PressHighlightCard';
+import {UnitScaleGrid} from '../components/fern/UnitScaleGrid';
+import {SourceCitation} from '../overlays/SourceCitation';
+import {FilmGrainOverlay} from '../styles/FilmGrainOverlay';
 
 export const SmokeTest10s: React.FC = () => {
   return (
-    <AbsoluteFill style={{ backgroundColor: '#0B1418' }}>
+    <AbsoluteFill style={{backgroundColor: '#0B1418'}}>
       <Sequence from={0} durationInFrames={90}>
         <ChapterSplatterCard
+          shotId="smoke1"
+          skin="investigation"
+          durationInFrames={90}
           chapterNumber={1}
           title="Bóng Ma Trên Đường Biên"
-          subtitle="Kiểm thử 10 giây — Font tiếng Việt & Chuyển động chuẩn fern"
-          iconType="chess"
+          items={[
+            {label: 'Kiểm thử font tiếng Việt', icon: 'chess'},
+            {label: 'Chuyển động chuẩn fern', icon: 'flask'},
+          ]}
+          activeIndex={0}
         />
       </Sequence>
 
       <Sequence from={90} durationInFrames={105}>
         <PressHighlightCard
-          outletName="HỒ SƠ BÁO CHÍ MẪU"
-          date="2026"
-          headline="Hệ thống 2.5D giúp giảm 70% tải 3D trên máy 8GB VRAM"
-          excerpt="Bằng cách kết hợp cảnh Mannequin Eevee ngắn với thẻ báo chí tô sáng nét cọ đỏ và lưới dữ liệu canvas, tốc độ dựng mỗi tập 15 phút được rút ngắn đáng kể."
-          highlightPhrases={['tô sáng nét cọ đỏ', 'lưới dữ liệu canvas']}
-          highlightStartFrame={20}
+          shotId="smoke2"
+          skin="investigation"
+          durationInFrames={105}
+          outlet="Hồ sơ báo chí mẫu"
+          date="2026-01-15"
+          headline="Hệ thống 2.5D giúp giảm tải 3D trên máy 8GB VRAM"
+          excerpt="Nội dung mẫu để kiểm tra thẻ báo chí tô sáng nét cọ đỏ và lưới dữ liệu canvas."
+          highlights={['tô sáng nét cọ đỏ', 'lưới dữ liệu canvas']}
+          sourceId="smoke"
         />
-        <SourceCitation label="Source: kenh3ddcmviet Smoke Test (2026)" />
+        <SourceCitation text="Nguồn: kenh3ddcmviet Smoke Test (mẫu)" startFrame={0} endFrame={105} />
       </Sequence>
 
       <Sequence from={195} durationInFrames={105}>
         <UnitScaleGrid
-          title="QUY MÔ LƯỚI DỮ LIỆU (CANVAS 30FPS)"
-          startCount={60}
-          endCount={1200}
+          shotId="smoke3"
+          skin="science_history"
+          durationInFrames={105}
           unitValue={100}
-          unitLabel="đơn vị"
-          iconType="cross"
+          symbol="cross"
+          fromTotal={6600}
+          toTotal={660000}
+          legend="† = 100 đơn vị (dữ liệu mẫu)"
+          zoomStartFrame={15}
+          zoomEndFrame={85}
+          sourceId="smoke"
         />
       </Sequence>
 
-      <FilmGrainOverlay opacity={0.05} />
+      <FilmGrainOverlay opacity={0.05} seed="smoke" />
     </AbsoluteFill>
   );
 };

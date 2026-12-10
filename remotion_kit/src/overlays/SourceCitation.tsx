@@ -1,43 +1,34 @@
 import React from 'react';
-import { interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
-import { FONTS } from '../styles/theme';
+import {interpolate, useCurrentFrame} from 'remotion';
+import {FONTS} from '../styles/theme';
+import type {Frame} from '../types';
 
-export interface SourceCitationProps {
-  label: string;
-}
+export type SourceCitationProps = {
+  text: string;
+  startFrame: Frame;
+  endFrame: Frame;
+};
 
-export const SourceCitation: React.FC<SourceCitationProps> = ({ label }) => {
+export const SourceCitation: React.FC<SourceCitationProps> = ({text, startFrame, endFrame}) => {
   const frame = useCurrentFrame();
-  const { durationInFrames } = useVideoConfig();
-
-  if (!label) return null;
-
-  const fadeIn = interpolate(frame, [0, 6], [0, 0.78], { extrapolateRight: 'clamp' });
-  const fadeOut = interpolate(
-    frame,
-    [Math.max(6, durationInFrames - 6), durationInFrames],
-    [0.78, 0],
-    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
-  );
+  if (!text || frame < startFrame || frame >= endFrame) return null;
+  const fadeIn = interpolate(frame - startFrame, [0, 6], [0, 0.75], {extrapolateRight: 'clamp'});
 
   return (
     <div
       style={{
         position: 'absolute',
-        bottom: 24,
-        left: 32,
+        bottom: 48,
+        left: 48,
         fontFamily: FONTS.sans,
         fontSize: 13,
-        letterSpacing: 0.4,
-        color: '#E5E7EB',
-        backgroundColor: 'rgba(0, 0, 0, 0.45)',
-        padding: '4px 10px',
-        borderRadius: 3,
-        opacity: Math.min(fadeIn, fadeOut),
+        color: '#FFFFFF',
+        textShadow: '0 1px 3px rgba(0,0,0,0.9)',
+        opacity: fadeIn,
         pointerEvents: 'none',
       }}
     >
-      {label}
+      {text}
     </div>
   );
 };

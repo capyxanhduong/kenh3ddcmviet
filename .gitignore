@@ -3,6 +3,7 @@ node_modules/
 dist/
 build/
 .remotion/
+remotion_kit/.tmp/
 
 # Python
 __pycache__/
