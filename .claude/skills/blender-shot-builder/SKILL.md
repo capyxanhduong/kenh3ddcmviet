@@ -15,6 +15,7 @@ Không kích hoạt cho shot 2.5D (dùng `remotion-25d-composer`) hay việc gh�
 
 ## File cần đọc trước
 
+0. `core/ERROR_PREVENTION_MATRIX.md`: bắt buộc đọc trước khi sinh hoặc sửa code.
 1. `core/BLENDER_EEVEE_SPEC.md`: cấu hình Eevee, ngân sách tài nguyên, micro-set, ba cấp mannequin, camera, ba rig.
 2. `research/05_lighting_and_camera_notes.md`: chọn rig theo nội dung.
 3. Shot cần dựng trong `episodes/<tập>/01_script/storyboard.json`.

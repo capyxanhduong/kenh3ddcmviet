@@ -15,6 +15,7 @@ Không kích hoạt cho shot 3D (dùng `blender-shot-builder`) hay ghép hình c
 
 ## File cần đọc trước
 
+0. `core/ERROR_PREVENTION_MATRIX.md`: bắt buộc đọc trước khi sinh hoặc sửa code (font, concurrency, canvas, màu).
 1. `core/REMOTION_25D_SPEC.md`: props, hành vi, token, overlay. Đây là nguồn chuẩn cho tên prop.
 2. `core/COMPLIANCE_AND_CITATIONS.md` mục 3–4: che nội dung, vị trí nguồn và nhãn.
 3. `core/STYLE_BIBLE.md` mục 3: hai skin `investigation` và `science_history`.
@@ -49,7 +50,7 @@ Không kích hoạt cho shot 3D (dùng `blender-shot-builder`) hay ghép hình c
 7. **Render.** Shot 2.5D:
 
    ```powershell
-   npx remotion render <shot_id> ..\..\episodes\<tập>\04_remotion\<shot_id>.mp4 --codec=h264 --crf=16
+   npx remotion render <shot_id> ..\..\episodes\<tập>\04_remotion\<shot_id>.mp4 --codec=h264 --crf=16 --concurrency=2 --color-space=bt709
    ```
 
    Overlay có alpha:

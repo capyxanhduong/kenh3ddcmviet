@@ -20,6 +20,14 @@ description: Use when a Vietnamese voice-over has been recorded for a kenh3ddcmv
 
 ## Quy trình thực hiện từng bước
 
+0. **Làm sạch giọng thô.** Từ `02_audio/vo_raw.wav` ra `02_audio/vo.wav` (high-pass 80 Hz, khử ồn, nén, -16 LUFS):
+
+   ```powershell
+   python pipeline/vo_prep.py episodes/<tập>
+   ```
+
+   Thêm `--force` nếu muốn ghi đè `vo.wav` đã có.
+
 1. **Kiểm tra đầu vào.**
    - `02_audio/vo.wav`: WAV 48 kHz, mono hoặc stereo, giọng đọc tiếng Việt, khoảng lặng đã thu sẵn (`core/AUDIO_AND_SYNC_SPEC.md` mục 1.1).
    - `storyboard.json` có `fps: 30` và mọi `vo_cue` khớp `script.md`.
@@ -52,14 +60,14 @@ description: Use when a Vietnamese voice-over has been recorded for a kenh3ddcmv
    - Tổng `durationInFrames` bằng `duration_frames`.
    - `words` có đủ số từ của tất cả `vo_cue`.
 
-5. **Gắn SFX.** Script đã sinh `sfx_cues` từ component, loại shot và `transition_in`. Với mỗi cue, file nằm ở `audio_kit/sfx/<tên>.wav`. Mapping mặc định:
+5. **Gắn SFX.** Script đã sinh `sfx_cues` từ component, loại shot và `transition_in`. Với mỗi cue, file nằm ở `audio_kit/sfx/<tên>.mp3`. Mapping mặc định:
 
    | Sự kiện | SFX |
    | --- | --- |
-   | `PressHighlightCard` | `paper_rustle` + `marker_stroke` |
-   | `PolaroidDeskScene` | `heavy_stamp` + `desk_shake` (rung khung) |
-   | `PhosphorCrtHud` | `crt_hum` (nền, cần file dài ít nhất bằng shot) + `digital_clicks` |
-   | `transition_in: door_wipe` | `heavy_door_slam` |
+   | `PressHighlightCard` | `sfx_paper_rustle` + `sfx_marker_stroke` |
+   | `PolaroidDeskScene` | `sfx_heavy_stamp` + `sfx_low_thud` (rung khung) |
+   | `PhosphorCrtHud` | `sfx_crt_hum` (nền, cần file dài ít nhất bằng shot) + `sfx_digital_clicks` |
+   | `transition_in: door_wipe` | `sfx_door_slam` |
 
    Đầy đủ: `core/AUDIO_AND_SYNC_SPEC.md` mục 2. File SFX thiếu thì bước master bỏ qua cue đó và in tên ra; nên bổ sung trước khi master.
 

@@ -30,23 +30,23 @@ RATE_RANGE = (135, 145)
 
 # Khớp core/AUDIO_AND_SYNC_SPEC.md mục 2.1 — sửa cả hai nơi khi đổi.
 SFX_BY_COMPONENT = {
-    "ChapterSplatterCard": [("paper_tear", 0.0, -10), ("paint_splat", 0.3, -12)],
-    "PressHighlightCard": [("paper_rustle", 0.0, -14), ("marker_stroke", 0.6, -12)],
-    "TacticalVectorMap": [("map_whoosh", 0.0, -14), ("ping_marker", 0.8, -16)],
-    "PhosphorCrtHud": [("crt_hum", 0.0, -20), ("digital_clicks", 0.5, -18)],
-    "UnitScaleGrid": [("counter_ticks", 0.0, -18), ("sub_boom", 1.5, -8)],
-    "LaserEvidenceBoard": [("photo_pin", 0.0, -12), ("laser_zap", 0.5, -16)],
-    "DroneInfraredHud": [("radio_static", 0.0, -20), ("target_lock", 1.0, -12)],
-    "PolaroidDeskScene": [("polaroid_drop", 0.0, -12), ("heavy_stamp", 1.2, -8), ("desk_shake", 1.2, -14)],
+    "ChapterSplatterCard": [("sfx_paper_tear", 0.0, -10), ("sfx_paint_splat", 0.3, -12)],
+    "PressHighlightCard": [("sfx_paper_rustle", 0.0, -14), ("sfx_marker_stroke", 0.6, -12)],
+    "TacticalVectorMap": [("sfx_whoosh_soft", 0.0, -14), ("sfx_map_ping", 0.8, -16)],
+    "PhosphorCrtHud": [("sfx_crt_hum", 0.0, -20), ("sfx_digital_clicks", 0.5, -18)],
+    "UnitScaleGrid": [("sfx_digital_clicks", 0.0, -18), ("sfx_low_thud", 1.5, -8)],
+    "LaserEvidenceBoard": [("sfx_photo_pin", 0.0, -12), ("sfx_laser_zap", 0.5, -16)],
+    "DroneInfraredHud": [("sfx_radio_static", 0.0, -20), ("sfx_target_lock", 1.0, -12)],
+    "PolaroidDeskScene": [("sfx_photo_pin", 0.0, -12), ("sfx_heavy_stamp", 1.2, -8), ("sfx_low_thud", 1.2, -14)],
 }
 # Khớp core/AUDIO_AND_SYNC_SPEC.md mục 2.2.
 SFX_BY_TRANSITION = {
-    "door_wipe": ("heavy_door_slam", 0.0, -8),
-    "light_slat": ("slat_whoosh", 0.0, -14),
-    "zoom_into_object": ("tv_static_zoom", 0.0, -14),
-    "map_to_3d": ("dive_whoosh", 0.0, -12),
+    "door_wipe": ("sfx_door_slam", 0.0, -8),
+    "light_slat": ("sfx_whoosh_soft", 0.0, -14),
+    "zoom_into_object": ("sfx_tv_static", 0.0, -14),
+    "map_to_3d": ("sfx_whoosh_deep", 0.0, -12),
 }
-SFX_BY_ARCHIVAL = [("projector_click", 0.0, -16)]
+SFX_BY_ARCHIVAL = [("sfx_projector_click", 0.0, -16)]
 
 
 def fail(message):
@@ -263,7 +263,7 @@ def build_sfx_cues(shot, start, length, fps):
     if transition in SFX_BY_TRANSITION:
         planned.insert(0, SFX_BY_TRANSITION[transition])
     for extra in shot.get("extra_sfx", []):
-        planned.append((extra["file"].removesuffix(".wav"), float(extra["offset_sec"]), float(extra["gain_db"])))
+        planned.append((extra["file"], float(extra["offset_sec"]), float(extra["gain_db"])))
 
     cues = []
     event = shot.get("component") or shot["type"]
@@ -271,7 +271,9 @@ def build_sfx_cues(shot, start, length, fps):
         if offset >= length:
             continue
         time = start + offset
-        cues.append({"shot_id": shot["id"], "file": f"{name}.wav", "time": round(time, 3),
+        # Tên chuẩn theo audio_kit/PIXABAY_SFX_MANIFEST.md là .mp3; extra_sfx có đuôi thì giữ nguyên.
+        filename = name if Path(name).suffix else f"{name}.mp3"
+        cues.append({"shot_id": shot["id"], "file": filename, "time": round(time, 3),
                      "frame": round(time * fps), "gain_db": gain, "event": event})
     return cues
 

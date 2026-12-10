@@ -93,7 +93,7 @@ Kỹ thuật này xuất hiện hai lần: người xem đã học cách đọc 
 ### 3.4 Physical 3D Wipe: cửa đôi Kremlin
 **Quan sát.** Cửa đôi dán giấy tường xanh lá ở điện Kremlin đóng lại, che mất hangar tên lửa (`part_001 00:02`–`00:04`).
 
-**Dựng lại.** `transition_in: "door_wipe"`. Hai cánh cửa là mesh thật nằm trước camera, đóng trong khoảng 2 giây; shot sau bắt đầu phía sau cửa. SFX `heavy_door_slam`.
+**Dựng lại.** `transition_in: "door_wipe"`. Hai cánh cửa là mesh thật nằm trước camera, đóng trong khoảng 2 giây; shot sau bắt đầu phía sau cửa. SFX `sfx_door_slam`.
 
 ### 3.5 Zoom vào TV cổ → quảng cáo `odoo`
 **Quan sát.** Camera zoom vào TV cổ 3D, đi vào sân khấu voxel tím của `odoo`, gắn nhãn `AD` (`part_002 01:24`).

@@ -52,7 +52,7 @@ Radio xuất hiện hai lần quanh đoạn phát thanh: đạo cụ trở thàn
 ### 2.2 Dấu mộc Gestapo
 **Quan sát.** Dấu mộc Gestapo đập xuống.
 
-**Dựng lại.** `PolaroidDeskScene.stamps`, kèm rung khung và SFX `heavy_stamp`. Chỉ dùng như tư liệu lịch sử trong ngữ cảnh kể chuyện, không biến biểu tượng thành trang trí.
+**Dựng lại.** `PolaroidDeskScene.stamps`, kèm rung khung và SFX `sfx_heavy_stamp`. Chỉ dùng như tư liệu lịch sử trong ngữ cảnh kể chuyện, không biến biểu tượng thành trang trí.
 
 ### 2.3 Bản đồ Tiệp Khắc cổ
 **Quan sát.** Bản đồ cổ với chấm đỏ và mũi tên di chuyển.
@@ -76,7 +76,7 @@ Radio xuất hiện hai lần quanh đoạn phát thanh: đạo cụ trở thàn
 ### 3.2 Light-slat wipe
 **Quan sát.** Thanh chắn ánh sáng quét qua khung để chuyển cảnh (`part_000`–`part_005`).
 
-**Dựng lại.** `transition_in: "light_slat"`. Một dải mesh tối đi ngang trước camera hoặc mask sáng quét trong 10–15 frame. SFX `slat_whoosh`.
+**Dựng lại.** `transition_in: "light_slat"`. Một dải mesh tối đi ngang trước camera hoặc mask sáng quét trong 10–15 frame. SFX `sfx_whoosh_soft`.
 
 ### 3.3 Map-to-3D: từ bản đồ xuống Prague
 **Quan sát.** Zoom từ bản đồ đen trắng nhìn từ trên không, xuống thẳng đường phố Prague 3D (`part_005`).

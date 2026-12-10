@@ -13,7 +13,7 @@ Tên thuộc tính đã kiểm tra trên **Blender 5.3.0** (engine id `BLENDER_E
 | Engine | Eevee. **Không dùng Cycles** | `scene.render.engine = 'BLENDER_EEVEE'` |
 | Độ phân giải | `1920 x 1080`, tỷ lệ 100% | `render.resolution_x`, `render.resolution_y`, `render.resolution_percentage` |
 | FPS | `30` | `render.fps = 30` |
-| Samples | `32–64`. Mặc định `48`; shot có volumetric hoặc cận mặt dùng `64` | `eevee.taa_render_samples` |
+| Samples | `32` (khóa, xem `core/ERROR_PREVENTION_MATRIX.md`) | `eevee.taa_render_samples = 32` |
 | Color management | `AgX`, look `AgX - Medium High Contrast` | `view_settings.view_transform = 'AgX'`, `view_settings.look = 'AgX - Medium High Contrast'` |
 | Volumetric tile size | `8px` | `eevee.volumetric_tile_size = '8'` |
 | Volumetric samples | `32` | `eevee.volumetric_samples = 32` |
@@ -33,7 +33,7 @@ scene.render.resolution_x = 1920
 scene.render.resolution_y = 1080
 scene.render.resolution_percentage = 100
 scene.render.fps = 30
-scene.eevee.taa_render_samples = 48
+scene.eevee.taa_render_samples = 32
 scene.eevee.volumetric_tile_size = "8"
 scene.eevee.volumetric_samples = 32
 scene.eevee.volumetric_end = 6.0
@@ -48,7 +48,9 @@ scene.render.image_settings.file_format = "PNG"
 
 | Hạng mục | Giới hạn mỗi shot |
 | --- | --- |
-| Texture | Tối đa `2048 px`. Chỉ đạo cụ cận cảnh (`lens_mm >= 85`) được `4096 px` |
+| Texture | Tối đa `2048 px` (2K) cho mọi thứ trong Micro-Set |
+| Backface culling | Bật `use_backface_culling` cho mọi material bề mặt |
+| Mesh ngoài góc camera | Xóa, không chỉ ẩn |
 | Đa giác | Khoảng `1 triệu` tam giác |
 | Đèn | Tối đa `4` đèn và `1` volume |
 | Tiến trình Blender song song | Tối đa `2` |

@@ -58,11 +58,13 @@ export const color = {
 ```ts
 // remotion_kit/src/styles/fonts.ts
 import {loadFont as loadInter} from '@remotion/google-fonts/Inter';
+import {loadFont as loadMontserrat} from '@remotion/google-fonts/Montserrat';
 import {loadFont as loadMono} from '@remotion/google-fonts/JetBrainsMono';
-import {loadFont as loadSerif} from '@remotion/google-fonts/NotoSerif';
+import {loadFont as loadSerif} from '@remotion/google-fonts/Merriweather';
 
 export const fonts = {
   sans: loadInter('normal', {subsets: ['vietnamese', 'latin']}).fontFamily,
+  display: loadMontserrat('normal', {subsets: ['vietnamese', 'latin']}).fontFamily,
   mono: loadMono('normal', {subsets: ['vietnamese', 'latin']}).fontFamily,
   serif: loadSerif('normal', {subsets: ['vietnamese', 'latin']}).fontFamily,
 };
@@ -71,8 +73,9 @@ export const fonts = {
 | Vai trò | Font | Dùng cho |
 | --- | --- | --- |
 | Sans | Inter | Tiêu đề thẻ, nhãn bản đồ, chữ trên báo |
+| Display | Montserrat | Tiêu đề lớn, số chương |
 | Mono | JetBrains Mono | HUD, số liệu, công thức, timecode |
-| Serif | Noto Serif | Trích dẫn, tiêu đề chương, Polaroid caption |
+| Serif | Merriweather | Trích dẫn, tiêu đề chương, Polaroid caption |
 
 Không dùng font ngoài bộ này để giữ hệ thống thống nhất.
 

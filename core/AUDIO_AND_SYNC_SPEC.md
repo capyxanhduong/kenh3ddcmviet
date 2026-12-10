@@ -38,31 +38,31 @@ Offset tính bằng giây từ đầu shot. Gain là dB.
 
 | Component | Cue 1 | Cue 2 |
 | --- | --- | --- |
-| `ChapterSplatterCard` | `paper_tear` · 0.0 · −10 | `paint_splat` · 0.3 · −12 |
-| `PressHighlightCard` | `paper_rustle` · 0.0 · −14 | `marker_stroke` · 0.6 · −12 |
-| `TacticalVectorMap` | `map_whoosh` · 0.0 · −14 | `ping_marker` · 0.8 · −16 |
-| `PhosphorCrtHud` | `crt_hum` · 0.0 · −20 (file phải dài ít nhất bằng shot; pipeline không lặp file) | `digital_clicks` · 0.5 · −18 |
-| `UnitScaleGrid` | `counter_ticks` · 0.0 · −18 | `sub_boom` · 1.5 · −8 (lúc zoom-out xong) |
-| `LaserEvidenceBoard` | `photo_pin` · 0.0 · −12 | `laser_zap` · 0.5 · −16 |
-| `DroneInfraredHud` | `radio_static` · 0.0 · −20 | `target_lock` · 1.0 · −12 |
-| `PolaroidDeskScene` | `polaroid_drop` · 0.0 · −12 | `heavy_stamp` · 1.2 · −8, kèm `desk_shake` · 1.2 · −14 |
+| `ChapterSplatterCard` | `sfx_paper_tear` · 0.0 · −10 | `sfx_paint_splat` · 0.3 · −12 |
+| `PressHighlightCard` | `sfx_paper_rustle` · 0.0 · −14 | `sfx_marker_stroke` · 0.6 · −12 |
+| `TacticalVectorMap` | `sfx_whoosh_soft` · 0.0 · −14 | `sfx_map_ping` · 0.8 · −16 |
+| `PhosphorCrtHud` | `sfx_crt_hum` · 0.0 · −20 (file phải dài ít nhất bằng shot; pipeline không lặp file) | `sfx_digital_clicks` · 0.5 · −18 |
+| `UnitScaleGrid` | `sfx_digital_clicks` · 0.0 · −18 | `sfx_low_thud` · 1.5 · −8 (lúc zoom-out xong) |
+| `LaserEvidenceBoard` | `sfx_photo_pin` · 0.0 · −12 | `sfx_laser_zap` · 0.5 · −16 |
+| `DroneInfraredHud` | `sfx_radio_static` · 0.0 · −20 | `sfx_target_lock` · 1.0 · −12 |
+| `PolaroidDeskScene` | `sfx_photo_pin` · 0.0 · −12 | `sfx_heavy_stamp` · 1.2 · −8, kèm `sfx_low_thud` · 1.2 · −14 |
 
 ### 2.2 Theo loại shot và chuyển cảnh
 
 | Trường hợp | Cue | Gain |
 | --- | --- | --- |
-| `ARCHIVAL` | `projector_click` · 0.0 | −16 |
-| `transition_in: door_wipe` | `heavy_door_slam` · 0.0 | −8 |
-| `transition_in: light_slat` | `slat_whoosh` · 0.0 | −14 |
-| `transition_in: zoom_into_object` | `tv_static_zoom` · 0.0 | −14 |
-| `transition_in: map_to_3d` | `dive_whoosh` · 0.0 | −12 |
-| `ForeignQuoteBubble` style `typewriter` | `typewriter_key` · mỗi ký tự | −22 |
+| `ARCHIVAL` | `sfx_projector_click` · 0.0 | −16 |
+| `transition_in: door_wipe` | `sfx_door_slam` · 0.0 | −8 |
+| `transition_in: light_slat` | `sfx_whoosh_soft` · 0.0 | −14 |
+| `transition_in: zoom_into_object` | `sfx_tv_static` · 0.0 | −14 |
+| `transition_in: map_to_3d` | `sfx_whoosh_deep` · 0.0 | −12 |
+| `ForeignQuoteBubble` style `typewriter` | `sfx_typewriter_key` · mỗi ký tự | −22 |
 
 Shot 3D không có cue tự động. Tiếng trong cảnh 3D (bước chân, ly đặt xuống) do người dựng thêm vào mục `extra_sfx` của shot.
 
 ### 2.3 Tên file
 
-`audio_kit/sfx/<tên>.wav`, không có khoảng trắng, chữ thường. Mỗi file dùng trong tập phải có entry `type: "sfx"` trong `sources.json`.
+`audio_kit/sfx/<tên>.mp3`, không có khoảng trắng, chữ thường, tiền tố `sfx_`. Danh mục đầy đủ, từ khóa tìm trên Pixabay và nơi dùng: `audio_kit/PIXABAY_SFX_MANIFEST.md`. Mỗi file dùng trong tập phải có entry `type: "sfx"` trong `sources.json`.
 
 ---
 
@@ -70,7 +70,11 @@ Shot 3D không có cue tự động. Tiếng trong cảnh 3D (bước chân, ly 
 
 ### 3.1 Quy trình
 
-1. Thu giọng theo `01_script/script.md`, giữ khoảng lặng ở mục 1.1. Lưu `02_audio/vo.wav`.
+1. Thu giọng theo `01_script/script.md`, giữ khoảng lặng ở mục 1.1. Lưu bản thô `02_audio/vo_raw.wav`, rồi làm sạch thành `02_audio/vo.wav`:
+   ```powershell
+   python pipeline/vo_prep.py episodes/<tập>
+   ```
+   Chuỗi xử lý: high-pass `80 Hz` → khử ồn nhẹ `afftdn` → nén `acompressor` → `loudnorm` hai lượt về `-16 LUFS`. Bước master sau đó vẫn tự đưa VO về `-18 LUFS` trước khi trộn.
 2. Chạy:
    ```powershell
    python pipeline/whisper_to_sync.py --audio episodes/<tập>/02_audio/vo.wav --output episodes/<tập>/02_audio/transcript_sync.json --fps 30 --model medium --storyboard episodes/<tập>/01_script/storyboard.json
@@ -130,7 +134,7 @@ Cấu trúc đầy đủ:
     }
   ],
   "sfx_cues": [
-    {"shot_id": "s003", "file": "paper_rustle.wav", "time": 5.9, "frame": 177, "gain_db": -14, "event": "PressHighlightCard"}
+    {"shot_id": "s003", "file": "sfx_paper_rustle.mp3", "time": 5.9, "frame": 177, "gain_db": -14, "event": "PressHighlightCard"}
   ],
   "warnings": []
 }

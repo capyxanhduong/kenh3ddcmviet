@@ -23,30 +23,30 @@ Thông số kỹ thuật (filter, mức dB, loudness) nằm ở `core/AUDIO_AND_
 
 ## 3. SFX theo component
 
-File đặt tại `audio_kit/sfx/<tên>.wav`. Repo chưa kèm file âm thanh; file nào thêm vào phải có entry trong `sources.json` ghi giấy phép.
+File đặt tại `audio_kit/sfx/<tên>.mp3`. Repo chưa kèm file âm thanh; file nào thêm vào phải có entry trong `sources.json` ghi giấy phép.
 
 | Component | SFX | Thời điểm | Mô tả tiếng |
 | --- | --- | --- | --- |
-| `ChapterSplatterCard` | `paper_tear`, `paint_splat` | Giấy vào; sơn nở | Xé giấy khô, vết ướt đập |
-| `PressHighlightCard` | `paper_rustle`, `marker_stroke` | Tờ báo vào; cọ quét | Giấy sột soạt, bút dạ rít |
-| `TacticalVectorMap` | `map_whoosh`, `ping_marker` | Bản đồ vào; marker bật | Lướt khí, ping ngắn |
-| `PhosphorCrtHud` | `crt_hum`, `digital_clicks` | Suốt cảnh; số chạy | Ù đèn hình, lách cách số |
-| `UnitScaleGrid` | `counter_ticks`, `sub_boom` | Lưới đếm; zoom-out xong | Tích dồn dập, nốt trầm sâu |
-| `LaserEvidenceBoard` | `photo_pin`, `laser_zap` | Ghim ảnh; nối tia | Ghim cắm gỗ, tia điện nhẹ |
-| `DroneInfraredHud` | `radio_static`, `target_lock` | Suốt cảnh; khóa mục tiêu | Nhiễu bộ đàm, bíp kép |
-| `PolaroidDeskScene` | `polaroid_drop`, `heavy_stamp`, `desk_shake` | Ảnh rơi; đóng dấu; khung rung | Giấy cứng chạm gỗ, dấu nện, rung trầm |
+| `ChapterSplatterCard` | `sfx_paper_tear`, `sfx_paint_splat` | Giấy vào; sơn nở | Xé giấy khô, vết ướt đập |
+| `PressHighlightCard` | `sfx_paper_rustle`, `sfx_marker_stroke` | Tờ báo vào; cọ quét | Giấy sột soạt, bút dạ rít |
+| `TacticalVectorMap` | `sfx_whoosh_soft`, `sfx_map_ping` | Bản đồ vào; marker bật | Lướt khí, ping ngắn |
+| `PhosphorCrtHud` | `sfx_crt_hum`, `sfx_digital_clicks` | Suốt cảnh; số chạy | Ù đèn hình, lách cách số |
+| `UnitScaleGrid` | `sfx_digital_clicks`, `sfx_low_thud` | Lưới đếm; zoom-out xong | Tích dồn dập, nốt trầm sâu |
+| `LaserEvidenceBoard` | `sfx_photo_pin`, `sfx_laser_zap` | Ghim ảnh; nối tia | Ghim cắm gỗ, tia điện nhẹ |
+| `DroneInfraredHud` | `sfx_radio_static`, `sfx_target_lock` | Suốt cảnh; khóa mục tiêu | Nhiễu bộ đàm, bíp kép |
+| `PolaroidDeskScene` | `sfx_photo_pin`, `sfx_heavy_stamp`, `sfx_low_thud` | Ảnh rơi; đóng dấu; khung rung | Giấy cứng chạm gỗ, dấu nện, rung trầm |
 
 ## 4. SFX theo loại cảnh và chuyển cảnh
 
 | Cảnh / chuyển cảnh | SFX |
 | --- | --- |
-| Shot `ARCHIVAL` | `projector_click` |
-| `door_wipe` (3D Door Wipe) | `heavy_door_slam` |
-| `light_slat` | `slat_whoosh` |
-| `zoom_into_object` | `tv_static_zoom` |
-| `map_to_3d` | `dive_whoosh` |
+| Shot `ARCHIVAL` | `sfx_projector_click` |
+| `door_wipe` (3D Door Wipe) | `sfx_door_slam` |
+| `light_slat` | `sfx_whoosh_soft` |
+| `zoom_into_object` | `sfx_tv_static` |
+| `map_to_3d` | `sfx_whoosh_deep` |
 
-Shot 3D thường không có SFX tự động: tiếng của nó (bước chân, ly đặt xuống) ghi tay vào mảng `sfx` của shot.
+Shot 3D thường không có SFX tự động: tiếng của nó (bước chân, ly đặt xuống) ghi tay vào mảng `extra_sfx` của shot.
 
 ## 5. Nhạc
 

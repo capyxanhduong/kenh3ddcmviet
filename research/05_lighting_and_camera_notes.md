@@ -64,22 +64,22 @@ Chuyển cảnh bằng **vật có thật trong thế giới phim**.
 ### 5.1 `door_wipe` — cửa đóng
 - Tham chiếu: cửa đôi giấy tường xanh ở Kremlin che hangar tên lửa (Biggest Nuke, `part_001 00:02`–`00:04`).
 - Cách dựng: hai mesh cửa sát camera, trượt hoặc khép vào giữa trong khoảng 2 giây. Shot sau mở đầu ở nơi mới.
-- SFX: `heavy_door_slam`.
+- SFX: `sfx_door_slam`.
 
 ### 5.2 `light_slat` — thanh chắn ánh sáng
 - Tham chiếu: Heydrich, `part_000`–`part_005`.
 - Cách dựng: dải tối hoặc dải sáng quét ngang khung trong 10–15 frame; đổi cảnh lúc dải che kín nhất.
-- SFX: `slat_whoosh`.
+- SFX: `sfx_whoosh_soft`.
 
 ### 5.3 `zoom_into_object` — chui vào vật thể
 - Tham chiếu: zoom vào TV cổ sang quảng cáo `odoo` (Biggest Nuke, `part_002 01:24`); zoom vào phòng thu sang quảng cáo `Zocdoc` (El Mencho, `part_002 01:15`).
 - Cách dựng: dolly nhanh dần tới màn hình hoặc cửa kính cho đến khi nó lấp đầy khung, cắt vào nội dung bên trong.
-- SFX: `tv_static_zoom`.
+- SFX: `sfx_tv_static`.
 
 ### 5.4 `map_to_3d` — từ bản đồ xuống mặt đất
 - Tham chiếu: từ bản đồ đen trắng xuống đường phố Prague (Heydrich, `part_005`).
 - Cách dựng: bản đồ 2.5D phóng vào tọa độ; shot 3D bắt đầu top-down, hạ và ngẩng camera. Khớp tâm khung giữa hai shot.
-- SFX: `dive_whoosh`.
+- SFX: `sfx_whoosh_deep`.
 
 Ngoài bốn loại trên, mặc định là `cut`. Dùng tối đa khoảng một wipe mỗi phút để chúng còn gây chú ý.
 

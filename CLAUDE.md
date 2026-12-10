@@ -12,39 +12,45 @@ Các luật dưới đây là bắt buộc. Nếu yêu cầu của người dùn
 
 1. **Luôn đọc `core/STYLE_BIBLE.md` trước** mọi việc sản xuất (kịch bản, dựng cảnh, đồ họa, âm thanh, master).
 2. Đọc thêm đúng file spec của khâu đang làm. Bảng ở mục 3.
-3. Không đọc toàn bộ `research/` nếu không cần. Các file research là tham chiếu, không phải đầu vào của pipeline.
+3. **Trước khi sinh hoặc sửa bất kỳ code Blender hay Remotion nào, bắt buộc đọc `core/ERROR_PREVENTION_MATRIX.md`.** Thông số trong file đó bị khóa.
+4. Không đọc toàn bộ `research/` nếu không cần. Các file research là tham chiếu, không phải đầu vào của pipeline.
 
 ## 2. Tiết kiệm quota: chỉ load một skill
 
-Mỗi lần chỉ load **đúng một** skill trong `.claude/skills/` ứng với khâu đang làm. Không load cả năm skill cùng lúc. Khi chuyển khâu, load skill mới; không cần giữ skill cũ trong ngữ cảnh.
+Mỗi lần chỉ load **đúng một** skill trong `.claude/skills/` ứng với khâu đang làm. Không load nhiều skill cùng lúc. Khi chuyển khâu, load skill mới; không cần giữ skill cũ trong ngữ cảnh.
 
 | Khâu | Skill |
 | --- | --- |
+| Chọn chủ đề, kiểm chứng sự kiện | `topic-researcher` |
 | Viết kịch bản, storyboard, sources | `script-architect` |
 | Dựng shot 3D | `blender-shot-builder` |
 | Dựng shot 2.5D và overlay | `remotion-25d-composer` |
 | Căn giọng, SFX cue | `audio-whisper-sync` |
 | Chuẩn hóa tư liệu, ghép master | `master-assembler` |
+| Title, thumbnail, mô tả, chapters | `youtube-packaging` |
 
 ## 3. Spec theo khâu
 
 | Khâu | File spec |
 | --- | --- |
 | Phong cách, tỷ lệ 75/25, nhân vật | `core/STYLE_BIBLE.md` |
+| Thông số khóa chống lỗi, Smoke Test | `core/ERROR_PREVENTION_MATRIX.md` |
 | Blender, Eevee, rig, camera | `core/BLENDER_EEVEE_SPEC.md` |
 | Remotion, component, overlay | `core/REMOTION_25D_SPEC.md` |
 | Audio, Whisper, SFX, loudness | `core/AUDIO_AND_SYNC_SPEC.md` |
 | Nguồn, che nội dung, credits | `core/COMPLIANCE_AND_CITATIONS.md` |
 | Nhịp kịch bản | `research/04_pacing_and_script_patterns.md` |
+| Âm thanh cần tải | `audio_kit/PIXABAY_SFX_MANIFEST.md` |
 
 ## 4. Quy tắc render
 
 1. **Không render Cycles.** Chỉ Eevee (`BLENDER_EEVEE`). Cycles làm tràn 8 GB VRAM.
-2. **Không hạ chất lượng để nhanh hơn.** Không giảm samples dưới `32`, không giảm độ phân giải, fps, hay tile size đã ghi trong spec. Muốn đánh đổi thì hỏi chủ kênh trước.
+2. **Không hạ chất lượng để nhanh hơn.** Samples khóa ở `32`; không giảm thấp hơn, không giảm độ phân giải, fps, hay tile size đã ghi trong spec. Muốn đánh đổi thì hỏi chủ kênh trước.
 3. Tăng tốc bằng cách chạy song song, tối đa **2 tiến trình Blender** cùng lúc.
 4. Mỗi shot 3D phải có **chuyển động camera** (`dolly_in`, `dolly_out` hoặc `orbit`). Không tạo shot đứng yên.
 5. Mỗi shot 3D phải có đúng **một** trong ba rig (`RIG_A_CHIAROSCURO`, `RIG_B_RED_BLUE`, `RIG_C_COLD_WAR`).
 6. Trước khi render cả shot, xem still ở frame giữa và báo người dùng nếu có lỗi.
+7. Trước khi render full tập, chạy **Smoke Test 10 giây** (`core/ERROR_PREVENTION_MATRIX.md` mục 6) và đạt mọi tiêu chí.
 
 ## 5. Tư liệu và nguồn
 
@@ -69,4 +75,15 @@ Mỗi khâu kết thúc phải kiểm tra trước khi commit:
 - Source id: `src001`, `src002`… Duy nhất trong tập.
 - Mọi đường dẫn trong JSON là tương đối so với thư mục tập (`episodes/<tập>/`).
 - Tên skin, rig, chuyển cảnh, component: dùng đúng tên trong `core/`. Không tự đặt tên mới.
-- Tập mới: sao chép `episodes/ep00_template/` thành `episodes/ep01_<tên>/`, sửa `episode_id` trong mọi file JSON.
+- Tập mới: `python pipeline/new_episode.py ep01` (hoặc `ep01_<tên>`). Không sao chép tay.
+
+## 8. Thứ tự làm một tập
+
+1. `python pipeline/new_episode.py ep01`
+2. `topic-researcher` → `01_script/research_dossier.md`, `sources.json`
+3. `script-architect` → `script.md`, `storyboard.json`
+4. `youtube-packaging` → `00_packaging/packaging.md` (title và thumbnail trước, mốc chapters sau bước 5)
+5. Thu giọng `02_audio/vo_raw.wav` → `python pipeline/vo_prep.py episodes/ep01` → `audio-whisper-sync`
+6. Smoke Test 10 giây
+7. `blender-shot-builder`, `remotion-25d-composer`
+8. `master-assembler`

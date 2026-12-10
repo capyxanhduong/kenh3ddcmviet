@@ -1,0 +1,182 @@
+# Error Prevention Matrix
+
+**Bắt buộc đọc trước khi sinh hoặc sửa code Blender / Remotion.**
+
+Máy: Windows 11, RTX 5060 Ti **8 GB VRAM**, i5-14400F, **16 GB RAM**.
+Stack: Blender 5.3 Eevee → Remotion → FFmpeg.
+
+Các giá trị dưới đây bị khóa. Muốn đổi thì hỏi chủ kênh. Khi file khác ghi khác về một thông số kỹ thuật trong bảng này, file này thắng.
+
+---
+
+## 0. Bảng khóa nhanh
+
+| Thông số | Giá trị khóa |
+| --- | --- |
+| Khung hình | `1920x1080 @ 30fps` ở mọi khâu |
+| Blender view transform | `AgX`, look `AgX - Medium High Contrast`, display `sRGB` |
+| Eevee samples | `32` |
+| Volumetric tile size / samples | `8px` / `32` |
+| Texture trong Micro-Set | Tối đa `2K` (2048 px) |
+| Backface culling | Bật cho mọi material bề mặt |
+| `UnitScaleGrid` | `<canvas>`; cấm render DOM khi quá 100 phần tử |
+| Remotion concurrency | `2` (tối đa `3`) |
+| Tiến trình Blender cùng lúc | Tối đa `2` |
+| Font | `Inter`, `Montserrat`, `JetBrains Mono`, `Merriweather` |
+| Trước khi render full | Smoke Test 10 giây phải đạt |
+
+---
+
+## 1. Khung hình và màu: Blender → Remotion → FFmpeg
+
+| Lỗi | Nguyên nhân | Phòng tránh | Cách kiểm tra |
+| --- | --- | --- | --- |
+| Hình giật, lệch tiếng | Trộn 24, 25 và 30 fps | `render.fps = 30`; composition `fps={30}`; archival qua `fps=30` | `ffprobe` ra `r_frame_rate=30/1` |
+| Viền đen, mờ do scale | Sai độ phân giải | `1920x1080`, `resolution_percentage = 100` | `ffprobe` ra `1920x1080` |
+| Bệt màu, xám nhạt | Áp view transform hai lần, hoặc đưa EXR linear vào Remotion | Blender xuất **PNG 8-bit** đã áp AgX + sRGB. Remotion chỉ hiển thị, không thêm filter màu hay tone map | So still Blender với still Remotion cùng frame |
+| Sáng hơn hoặc tối hơn sau khi encode | Lệch ma trận màu hoặc dải màu | Remotion render với `--color-space=bt709`; đầu ra `yuv420p`, dải `tv` | `ffprobe -show_entries stream=pix_fmt,color_range,color_space` |
+| Ảnh JPG ra `yuvj420p` | JPG dùng dải `pc` | `archival_prep.py` đã có `setrange=tv` | `pix_fmt=yuv420p` |
+
+```python
+scene.display_settings.display_device = "sRGB"
+scene.view_settings.view_transform = "AgX"
+scene.view_settings.look = "AgX - Medium High Contrast"
+scene.render.image_settings.file_format = "PNG"
+scene.render.image_settings.color_depth = "8"
+```
+
+Trong Remotion, đặt shot 3D bằng `<Img>` (chuỗi PNG) hoặc `<OffthreadVideo>`, không bọc `filter: brightness/contrast/saturate`.
+
+---
+
+## 2. Chống tràn 8 GB VRAM (Blender Eevee)
+
+| Lỗi | Phòng tránh |
+| --- | --- |
+| `Out of GPU memory`, render ra khung đen hoặc hồng | Texture tối đa `2K` cho mọi thứ trong Micro-Set, kể cả đạo cụ cận cảnh |
+| VRAM tăng vì volumetric | `volumetric_tile_size = '8'`, `volumetric_samples = 32`, `volumetric_end = 6.0` |
+| Render chậm, tốn bộ nhớ vì mặt khuất | `material.use_backface_culling = True` cho mọi material bề mặt (không áp cho material volume) |
+| Mesh thừa vẫn chiếm bộ nhớ | **Xóa** (không chỉ ẩn) mesh nằm ngoài góc camera suốt cả shot. Giữ lại vật ngoài khung chỉ khi bóng của nó lọt vào khung |
+| Dữ liệu mồ côi sau khi xóa | `bpy.data.orphans_purge(do_recursive=True)` |
+| Hai tiến trình tranh VRAM | Tối đa 2 tiến trình Blender; gặp lỗi bộ nhớ thì về 1 |
+
+```python
+scene.eevee.taa_render_samples = 32
+scene.eevee.volumetric_tile_size = "8"
+scene.eevee.volumetric_samples = 32
+material.use_backface_culling = True
+bpy.data.orphans_purge(do_recursive=True)
+```
+
+Cycles bị cấm.
+
+---
+
+## 3. Chống treo 16 GB RAM (Remotion)
+
+| Lỗi | Phòng tránh |
+| --- | --- |
+| Chrome headless ngốn hết RAM, máy đơ | `--concurrency=2`; chỉ dùng `3` khi không chạy gì khác |
+| `UnitScaleGrid` hàng nghìn node DOM làm treo tab | Vẽ bằng `<canvas>`. Bắt buộc khi quá 100 phần tử; component này luôn dùng canvas |
+| `delayRender` timeout khi tải video | Dùng `<OffthreadVideo>` thay `<Video>` |
+| Chạy Remotion cùng lúc với Blender hoặc Whisper `large-v3` | Không chạy song song |
+
+```powershell
+npx remotion render <CompositionId> out.mp4 --concurrency=2 --codec=h264 --crf=16 --color-space=bt709
+```
+
+---
+
+## 4. Chống lỗi font tiếng Việt
+
+Lỗi thường gặp: chữ có dấu (`ệ`, `ữ`, `ặ`) hiện thành ô vuông, hoặc dấu nhảy sang font khác nhìn lệch.
+
+Quy tắc:
+1. Font được nạp **một chỗ duy nhất**: `remotion_kit/src/styles/fonts.ts`. Component không tự khai `font-family` bằng chuỗi.
+2. Chỉ dùng bốn font: `Inter` (chữ thường), `Montserrat` (tiêu đề lớn), `JetBrains Mono` (HUD, số), `Merriweather` (serif, trích dẫn).
+3. Luôn nạp subset `vietnamese` và `latin`.
+
+```ts
+import {loadFont as loadInter} from '@remotion/google-fonts/Inter';
+import {loadFont as loadMontserrat} from '@remotion/google-fonts/Montserrat';
+import {loadFont as loadMono} from '@remotion/google-fonts/JetBrainsMono';
+import {loadFont as loadMerriweather} from '@remotion/google-fonts/Merriweather';
+
+const subsets = ['vietnamese', 'latin'] as const;
+
+export const fonts = {
+  sans: loadInter('normal', {subsets: [...subsets]}).fontFamily,
+  display: loadMontserrat('normal', {subsets: [...subsets]}).fontFamily,
+  mono: loadMono('normal', {subsets: [...subsets]}).fontFamily,
+  serif: loadMerriweather('normal', {subsets: [...subsets]}).fontFamily,
+};
+```
+
+Chuỗi kiểm tra, phải hiển thị đúng ở cả bốn font: `Đường phố Nghệ Tĩnh — ẳ ẵ ặ ệ ữ ợ ỵ`.
+
+---
+
+## 5. Lỗi FFmpeg và Windows
+
+| Lỗi | Phòng tránh |
+| --- | --- |
+| Lệnh quá dài | Ghi filter graph ra file, dùng `-/filter_complex <file>` |
+| Chữ tiếng Việt in ra console bị lỗi mã hóa | Script pipeline đã `reconfigure(encoding="utf-8")`; khi tự viết lệnh, đặt `$env:PYTHONUTF8='1'` |
+| Âm lượng tụt sau `amix` | `normalize=0` |
+| Ghi đè bản thu gốc | `vo_prep.py` đọc `vo_raw.wav`, ghi `vo.wav`, không ghi đè nếu không có `--force` |
+| Đường dẫn có dấu cách | Luôn đặt trong dấu nháy kép |
+
+---
+
+## 6. Smoke Test 10 giây
+
+**Bắt buộc trước khi render full tập 12–18 phút.** Mẫu gồm: 1 shot 3D (3 s) + 1 card 2.5D (3 s) + 1 archival (4 s) + VO.
+
+Ví dụ với `ep01`, shot 3D `s001`, card `s003`, archival `src003`. Chạy từ thư mục gốc repo.
+
+**Bước 1.** Shot 3D, 90 frame:
+
+```powershell
+& "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe" -b --factory-startup --python blender_kit/scripts/build_shot.py -- --episode episodes/ep01 --shot s001 --frames 90
+```
+
+```powershell
+ffmpeg -y -framerate 30 -i episodes/ep01/03_blender/renders/s001/frame_%04d.png -frames:v 90 -c:v libx264 -crf 16 -pix_fmt yuv420p episodes/ep01/05_master/smoke_a.mp4
+```
+
+**Bước 2.** Card 2.5D, 90 frame (cần composition Remotion đã code; chạy trong `remotion_kit/`):
+
+```powershell
+npx remotion render s003 ../episodes/ep01/05_master/smoke_b.mp4 --frames=0-89 --concurrency=2 --color-space=bt709
+```
+
+**Bước 3.** Archival:
+
+```powershell
+python pipeline/archival_prep.py --sources episodes/ep01/01_script/sources.json --input-dir episodes/ep01 --output-dir episodes/ep01/archival/prepared
+```
+
+**Bước 4.** Nối ba đoạn:
+
+```powershell
+ffmpeg -y -i episodes/ep01/05_master/smoke_a.mp4 -i episodes/ep01/05_master/smoke_b.mp4 -i episodes/ep01/archival/prepared/src003.mp4 -filter_complex "[0:v][1:v][2:v]concat=n=3:v=1:a=0[v]" -map "[v]" -r 30 -c:v libx264 -crf 16 -pix_fmt yuv420p episodes/ep01/05_master/smoke_video.mp4
+```
+
+**Bước 5.** Ghép với VO và các stem:
+
+```powershell
+python pipeline/master_assemble.py --video episodes/ep01/05_master/smoke_video.mp4 --vo episodes/ep01/02_audio/vo.wav --ambience episodes/ep01/02_audio/stems/ambience.wav --music episodes/ep01/02_audio/stems/music.wav --transcript episodes/ep01/02_audio/transcript_sync.json --output episodes/ep01/05_master/smoke_test.mp4
+```
+
+Ở bước này script sẽ cảnh báo VO và transcript dài hơn video. Đó là bình thường: audio được cắt về 10 giây.
+
+**Tiêu chí đạt** (xem `smoke_test.mp4` từ đầu đến cuối):
+
+- [ ] `1920x1080`, 30 fps, dài khoảng 10 giây.
+- [ ] Màu shot 3D giống still Blender, không bệt, không cháy.
+- [ ] Chữ tiếng Việt trên card đủ dấu, đúng font.
+- [ ] Vùng che của archival đúng chỗ.
+- [ ] Nghe rõ giọng, nhạc hạ xuống khi có lời.
+- [ ] Không lỗi bộ nhớ trong log.
+
+Không đạt mục nào thì sửa và chạy lại. Chưa đạt thì không render full.

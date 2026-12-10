@@ -23,6 +23,7 @@ import sys
 import bpy
 from mathutils import Vector
 
+SAMPLES = 32  # khóa theo core/ERROR_PREVENTION_MATRIX.md
 FOCUS = Vector((0.0, 0.0, 1.45))
 CAM_HEIGHT = 1.5
 START_DISTANCE = 2.2
@@ -84,6 +85,7 @@ def srgb(hex_color):
 def material(name, color, roughness=0.6):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
+    mat.use_backface_culling = True  # core/ERROR_PREVENTION_MATRIX.md mục 2
     bsdf = mat.node_tree.nodes["Principled BSDF"]
     bsdf.inputs["Base Color"].default_value = (*color, 1)
     bsdf.inputs["Roughness"].default_value = roughness
@@ -245,7 +247,7 @@ def build_camera(move, amount, lens_mm, fstop, frames):
         cam.keyframe_insert("location", frame=i + 1)
 
 
-def configure_scene(frames, samples):
+def configure_scene(frames):
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x = 1920
@@ -253,13 +255,15 @@ def configure_scene(frames, samples):
     scene.render.resolution_percentage = 100
     scene.render.fps = 30
     scene.frame_start, scene.frame_end = 1, frames
-    scene.eevee.taa_render_samples = samples
+    scene.eevee.taa_render_samples = SAMPLES
     scene.eevee.volumetric_tile_size = "8"
     scene.eevee.volumetric_samples = 32
     scene.eevee.volumetric_end = 6.0
+    scene.display_settings.display_device = "sRGB"
     scene.view_settings.view_transform = "AgX"
     scene.view_settings.look = "AgX - Medium High Contrast"
     scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_depth = "8"
     return scene
 
 
@@ -271,12 +275,9 @@ def main():
     cam = shot.get("camera_motion")
     if not cam:
         fail(f"{args.shot} thiếu camera_motion")
-    # Spec: 64 samples cho cận mặt (85 mm) và shot có volumetric fog (RIG_A); còn lại 48.
-    needs_detail = float(cam["lens_mm"]) >= 85 or shot["lighting_rig"] == "RIG_A_CHIAROSCURO"
-    samples = 64 if needs_detail else 48
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    scene = configure_scene(frames, samples)
+    scene = configure_scene(frames)
     scene.world = bpy.data.worlds.new("world")
     scene.world.use_nodes = True
     background = scene.world.node_tree.nodes["Background"]
