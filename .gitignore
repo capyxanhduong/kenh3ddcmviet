@@ -1,0 +1,35 @@
+# Dependencies & build
+node_modules/
+dist/
+build/
+.remotion/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Heavy media / 3D
+*.mp4
+*.mov
+*.mkv
+*.wav
+*.mp3
+*.flac
+*.blend1
+*.exr
+
+# Episode outputs (keep only .gitkeep so the folder tree survives)
+episodes/*/03_blender/renders/*
+episodes/*/04_remotion/*
+episodes/*/05_master/*
+episodes/*/archival/*
+!episodes/*/03_blender/renders/.gitkeep
+!episodes/*/04_remotion/.gitkeep
+!episodes/*/05_master/.gitkeep
+!episodes/*/archival/.gitkeep
+
+# System / secrets
+.DS_Store
+Thumbs.db
+.env
