@@ -18,6 +18,13 @@
  */
 import React from 'react';
 import {AbsoluteFill, CalculateMetadataFunction, Img, OffthreadVideo, Sequence, staticFile, useCurrentFrame, useVideoConfig} from 'remotion';
+import {ArchivalMediaFrame} from '../components/fern/ArchivalMediaFrame';
+import {DataChartStat} from '../components/fern/DataChartStat';
+import {DocumentHighlight} from '../components/fern/DocumentHighlight';
+import {EvidenceBoardPan} from '../components/fern/EvidenceBoardPan';
+import {RelationshipBoard} from '../components/fern/RelationshipBoard';
+import {SplitScreenComparison} from '../components/fern/SplitScreenComparison';
+import {VintageMapPins} from '../components/fern/VintageMapPins';
 import {ChapterSplatterCard} from '../components/fern/ChapterSplatterCard';
 import {DroneInfraredHud} from '../components/fern/DroneInfraredHud';
 import {LaserEvidenceBoard} from '../components/fern/LaserEvidenceBoard';
@@ -45,13 +52,20 @@ const CENSOR_PIXEL = 32;
 const COMPONENTS: Record<string, {component: React.FC<any>; required: string[]; optional: string[]}> = {
   ChapterSplatterCard: {component: ChapterSplatterCard, required: ['chapterNumber', 'title'], optional: ['items', 'activeIndex']},
   PressHighlightCard: {component: PressHighlightCard, required: ['outlet', 'headline', 'date', 'highlights', 'sourceId'], optional: ['excerpt', 'tiltDeg']},
-  TacticalVectorMap: {component: TacticalVectorMap, required: ['mapSrc', 'variant', 'markers', 'sourceId'], optional: ['regions', 'arcs']},
+  TacticalVectorMap: {component: TacticalVectorMap, required: ['mapSrc', 'variant', 'markers', 'sourceId'], optional: ['regions', 'arcs', 'zoomTo']},
+  VintageMapPins: {component: VintageMapPins, required: ['mapSrc', 'photos', 'sourceId'], optional: ['route', 'routeStartFrame', 'textureSrc']},
+  DocumentHighlight: {component: DocumentHighlight, required: ['before', 'keyPhrase', 'after', 'sourceId'], optional: ['highlightStartFrame']},
+  RelationshipBoard: {component: RelationshipBoard, required: ['left', 'right', 'linkLabel', 'sourceId'], optional: []},
+  DataChartStat: {component: DataChartStat, required: ['points', 'sourceId'], optional: ['markers', 'xTicks', 'yMax', 'unit']},
+  ArchivalMediaFrame: {component: ArchivalMediaFrame, required: ['photoSrc', 'sourceId'], optional: ['caption', 'rotationDeg', 'textureSrc']},
+  SplitScreenComparison: {component: SplitScreenComparison, required: ['leftSrc', 'rightSrc', 'sourceId'], optional: ['leftLabel', 'rightLabel']},
+  EvidenceBoardPan: {component: EvidenceBoardPan, required: ['items', 'links', 'waypoints', 'sourceId'], optional: ['boardScale']},
   PhosphorCrtHud: {component: PhosphorCrtHud, required: ['phosphor', 'mode', 'title', 'sourceId'], optional: ['data', 'formula', 'shockwaveLaps']},
   UnitScaleGrid: {component: UnitScaleGrid, required: ['unitValue', 'symbol', 'fromTotal', 'toTotal', 'legend', 'zoomStartFrame', 'zoomEndFrame', 'sourceId'], optional: []},
   LaserEvidenceBoard: {component: LaserEvidenceBoard, required: ['nodes', 'links', 'sourceId'], optional: ['focusNodeId']},
   DroneInfraredHud: {component: DroneInfraredHud, required: ['platformLabel', 'footageSrc', 'timecode', 'targets', 'sourceId'], optional: []},
   PolaroidDeskScene: {component: PolaroidDeskScene, required: ['photos'], optional: ['stamps', 'radioSubtitle']},
-  TestimonyQuoteCard: {component: TestimonyQuoteCard, required: ['photoSrc', 'name', 'quote', 'attribution', 'date', 'sourceId'], optional: ['highlight']},
+  TestimonyQuoteCard: {component: TestimonyQuoteCard, required: ['photoSrc', 'name', 'quote', 'attribution', 'date', 'sourceId'], optional: ['highlight', 'recordLabel']},
 };
 
 type Media = {kind: 'video'; path: string} | {kind: 'sequence'; dir: string; lastFrame: number} | null;
@@ -117,7 +131,9 @@ const resolveAssets = async (shot: Shot): Promise<{props: Record<string, unknown
   };
   if ('mapSrc' in props) await check(props, 'mapSrc');
   if ('footageSrc' in props) await check(props, 'footageSrc');
-  if ('photoSrc' in props) await check(props, 'photoSrc');
+  for (const key of ['photoSrc', 'leftSrc', 'rightSrc', 'textureSrc']) if (key in props) await check(props, key);
+  for (const side of [props.left, props.right]) if (side) await check(side, 'photoSrc');
+  for (const item of props.items ?? []) await check(item, 'src');
   for (const node of props.nodes ?? []) await check(node, 'imageSrc');
   for (const photo of props.photos ?? []) await check(photo, 'src');
   return {props, missing};

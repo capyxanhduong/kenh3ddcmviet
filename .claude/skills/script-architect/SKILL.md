@@ -1,6 +1,6 @@
 ---
 name: script-architect
-description: Use when writing or revising an episode script for kenh3ddcmviet (Vietnamese 3D investigative documentary, 12–18 minutes, "giờ cơm" pacing). Produces script.md, storyboard.json with [3D]/[2.5D]/[ARCHIVAL] shots and the sources.json skeleton, following the 5-act structure, 75/25 style split and pattern-interrupt timing.
+description: Use when writing or revising an episode script for kenh3ddcmviet (Vietnamese 3D investigative documentary, 12–18 minutes, "giờ cơm" pacing). Produces script.md, storyboard.json with a scene_type per shot (17 types from core/DIRECTOR_REASONING_PLAYBOOK.md) and the sources.json skeleton, following the 5-act structure, 75/25 style split and pattern-interrupt timing.
 ---
 
 # Script Architect
@@ -15,6 +15,7 @@ Không kích hoạt cho việc dựng hình, căn giọng hay master. Các việ
 
 ## File cần đọc trước
 
+0. **`core/DIRECTOR_REASONING_PLAYBOOK.md`: bắt buộc, khóa cứng.** Bạn là Tầng 1: quyết định VẼ CÁI GÌ. Không đụng tới màu, đèn, ống kính (Tầng 2). Mở `research/ref_frames/master_bible/` để biết mỗi loại cảnh trông ra sao.
 1. `core/STYLE_BIBLE.md`: tỷ lệ 75/25, giới hạn mannequin cấp 3, hai skin, nhịp giờ cơm.
 2. `research/04_pacing_and_script_patterns.md`: cấu trúc 5 hồi, Hook, Pattern Interrupt, khoảng lặng.
 3. `core/COMPLIANCE_AND_CITATIONS.md` mục 1: schema `sources.json`.
@@ -38,19 +39,13 @@ Không kích hoạt cho việc dựng hình, căn giọng hay master. Các việ
 
 3. **Hook.** `0:00–0:50`, 10–15 shot, đổi góc mỗi 3–4 giây. Mở bằng một khoảnh khắc cụ thể, không mở bằng định nghĩa.
 
-4. **Chia shot.** Mỗi shot là một ý. Chọn loại theo nhịp:
-
-   | Tag | `type` | Thời lượng | Số từ (140 từ/phút) |
-   | --- | --- | --- | --- |
-   | `[3D]` | `3D` | 4–7 s | 9–16 |
-   | `[2.5D]` | `2.5D` | 3–6 s | 7–14 |
-   | `[ARCHIVAL]` | `ARCHIVAL` | 2.5–5 s (trần 6 s) | 6–12 |
-   | khoảng lặng | `3D` hoặc `2.5D`, `vo_cue: ""` | 1.5–3 s | 0 |
-
-   - Không quá 3 shot cùng loại liên tiếp.
-   - Mỗi 2–3 phút có một khoảng lặng, đặt sau con số lớn hoặc trước cú lật.
-   - Shot 2.5D chọn `component` trong 8 component của `core/REMOTION_25D_SPEC.md` mục 5 và `skin` (`investigation` hoặc `science_history`).
-   - Shot 3D khai báo `look_preset`, `character_level`, `camera_motion` đúng dải trong `core/BLENDER_EEVEE_SPEC.md`.
+4. **Chia shot theo 17 loại cảnh.** Mỗi shot một ý. Với từng câu thoại, tra ma trận ở playbook mục 2 và ghi `scene_type`.
+   - Khoảng `50%` shot 3D (`01`–`07`, `16`), `50%` shot 2.5D (`08`–`15`, `17`).
+   - Không quá 3 shot liên tiếp cùng loại; không đoạn nào hơn 15 s lặp cùng loại cảnh.
+   - Thời lượng theo cột "Nhịp thời lượng" của playbook. `LONG_CONTINUOUS_SWEEP` cần `10–18 s`.
+   - Từ 4 nhân vật, địa điểm hoặc manh mối trở lên: gom vào một shot `17`. Cao trào hành động: `16`.
+   - `transition_out` theo playbook mục 3.
+   - `ARCHIVAL` vẫn dùng cho đoạn phim tư liệu thật (`2.5–6 s`). Mỗi 2–3 phút có một khoảng lặng (`vo_cue: ""`).
 
 5. **Ràng buộc tỷ lệ.**
    - Mannequin cấp 3 (`character_level: 3`): tối đa 3 shot mỗi tập. Chọn: Hook (nếu có), bước ngoặt, cao trào kết.
@@ -92,12 +87,14 @@ Không kích hoạt cho việc dựng hình, căn giọng hay master. Các việ
    }
    ```
 
-   Trường theo loại:
-   - `3D`: `look_preset`, `character_level` (1, 2, 3 hoặc `null`), `camera_motion`. Cấp 2 thêm `identity_marker` (`glasses`, `hair`, `tie`, `blur_strip`).
-   - `2.5D`: `component`, `skin`, `props`.
-   - `ARCHIVAL`: `source_id` trỏ tới `src` có `archival_*` trong `sources.json`.
-   - `transition_in`: `cut`, `door_wipe`, `light_slat`, `zoom_into_object`, `map_to_3d`.
+   Trường theo loại (ví dụ JSON ở trên là khung chung; các trường dưới đây là bắt buộc và thay cho `character_level`, `camera_motion`):
+   - Mọi shot: `scene_type`.
+   - `3D`: `scene_mode`, `look_preset` (đúng cặp trong `blender_kit/scene_types.py`), `camera_move`, `camera_path`, `assets` có `role`, thêm `freeze_pose_frame` cho `16`.
+   - `2.5D`: `component` đúng với `scene_type` (`SCENE_TYPES_25D`), `skin`, `props` (`core/REMOTION_25D_SPEC.md` mục 8).
+   - `ARCHIVAL`: `source_id` trỏ tới `src` có `archival_*`.
    - `top_right_badge`: `null`, `"Simplified visualization"` hoặc `"AD"`.
+
+   **Liệt kê asset cần săn** cho mọi shot 3D (Topic-First, không giới hạn số lượng) ở cuối `script.md`: tên, loại `CC0` / `CC BY` / Mixamo, shot dùng. Cấm `CC BY-NC`.
 
 8. **Sinh `sources.json`.** Mỗi `source_id` trong storyboard phải có entry. Schema đầy đủ: `core/COMPLIANCE_AND_CITATIONS.md` mục 1. Với `archival_*`, điền `used_in`, `clip_in_sec`, `clip_duration_sec` (2.5–6.0). Với `needs_censor: true`, điền `censor_boxes` không rỗng.
 
@@ -129,6 +126,8 @@ Báo cho người dùng: tổng số từ, tổng số shot theo loại, tỷ l�
 - [ ] `character_level: 3` không quá 3 shot.
 - [ ] Tỷ lệ `warm_investigation` trong khoảng 22–28% thời lượng shot 3D.
 - [ ] Mỗi 2–3 phút có khoảng lặng; khoảng lặng là shot có `vo_cue: ""`.
-- [ ] Mọi shot 3D có `camera_motion` và `look_preset` hợp lệ.
+- [ ] Mọi shot có `scene_type`; shot 3D có `camera_move` và `look_preset` hợp lệ, không lặp 2 cú máy liên tiếp.
+- [ ] Đã trả lời đủ 4 câu hỏi ở playbook mục 4.
+- [ ] Đã liệt kê asset cần săn; không cảnh nào dựa vào tường phẳng hay khối primitive.
 - [ ] Không có `[CẦN NGUỒN]` nằm trong `vo_cue`.
 - [ ] Cả hai file JSON qua `python -m json.tool`.

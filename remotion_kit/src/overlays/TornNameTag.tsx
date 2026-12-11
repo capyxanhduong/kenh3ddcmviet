@@ -1,5 +1,4 @@
 // Nhãn tên kiểu LEMMiNO: nền đen #111111, viền giấy xé trắng, mũi nhọn trỏ xuống đầu nhân vật sa bàn.
-// Tham chiếu: research/ref_frames/lemmino_keyframes/10_lee_oswald_walking.jpg
 import React from 'react';
 import {random, spring, useCurrentFrame, useVideoConfig} from 'remotion';
 import {FONTS} from '../styles/theme';

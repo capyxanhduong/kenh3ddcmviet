@@ -245,3 +245,18 @@ Ngoại lệ chủ kênh đã duyệt cho `s001` (2026-12-10), không tự áp d
 | Camera vọt lố qua điểm đích rồi giật lại | **AUTO_CLAMPED:** mọi f-curve camera dùng `BEZIER` với `handle_left_type` và `handle_right_type` là `AUTO_CLAMPED` | `camera_rig.clamp_fcurves()` | Phát shot, camera không dội ở đầu hoặc cuối |
 
 Luật máy quay đầy đủ: `core/CAMERA_AND_TRANSITION_BIBLE.md`.
+
+---
+
+## 11. Zero Primitive Hero và 17 loại cảnh
+
+| Lỗi | Phòng tránh | Nơi thực thi |
+| --- | --- | --- |
+| Phòng trống một tấm plane | `01`, `02`, `05`, `16` bắt buộc asset `"role": "architecture"`; cấm `environment.wall` | `scene_types.validate_shot()` |
+| Người, vải nặn bằng khối | Cấm `patient`; asset `"role": "character"` phải có ít nhất 1500 đỉnh | `scene_types.validate_shot()`, `build_shot.place_assets()` |
+| Animation đi lại bị trượt chân, xuyên vật | `16` bắt buộc `freeze_pose_frame`; rig được nướng thành mesh tĩnh | `build_shot.freeze_pose()` |
+| Vật liệu tạo sau bước import vẫn bóng nhựa | `enforce_anti_plastic_pass()` là bước cuối mọi shot 3D. Không gỡ | `build_shot.main()` |
+| Hai shot 3D liền nhau lặp máy | `validate_camera_sequence()` | `build_shot.load_shot()` |
+| Hình lệch chuẩn kênh | So still với đúng tấm trong `research/ref_frames/master_bible/` | Bước `--still` |
+
+Cú pháp đủ của shot 3D: phần đầu `blender_kit/scripts/build_shot.py`.

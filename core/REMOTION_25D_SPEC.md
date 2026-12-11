@@ -302,7 +302,7 @@ type TestimonyQuoteCardProps = {
 };
 ```
 
-Hành vi: chân dung viền giấy xé bên trái; bên phải là lời khai kẹp giữa hai gạch ngang trắng `2px`; thanh sáng đỏ `rgba(217, 56, 41, 0.45)`, `blur(8px)` chạy sau cụm `highlight`; tên và ngày bên dưới. Tham chiếu: `research/ref_frames/lemmino_keyframes/03_testimony_marina_curtain_rods.jpg`.
+Hành vi: chân dung viền giấy xé bên trái; bên phải là lời khai kẹp giữa hai gạch ngang trắng `2px`; thanh sáng đỏ `rgba(217, 56, 41, 0.45)`, `blur(8px)` chạy sau cụm `highlight`; tên và ngày bên dưới. Bố cục hiện hành: mục 8.
 
 ### 5.10 `TornNameTag` — nhãn trên shot sa bàn
 
@@ -312,7 +312,7 @@ Khai trong shot (thường là shot 3D `diorama_maquette`), không phải compon
 "name_tags": [{"label": "Clairvius Narcisse", "x": 0.5, "y": 0.34, "appearAtFrame": 5}]
 ```
 
-Nền đen `#111111`, viền giấy xé trắng, mũi nhọn trỏ xuống. `x`, `y` (0–1) là đầu mũi nhọn, đặt ngay trên đầu nhân vật. Tham chiếu: `lemmino_keyframes/10_lee_oswald_walking.jpg`.
+Nền đen `#111111`, viền giấy xé trắng, mũi nhọn trỏ xuống. `x`, `y` (0–1) là đầu mũi nhọn, đặt ngay trên đầu nhân vật.
 
 ### 5.11 `TransitionOverlay`
 
@@ -388,3 +388,23 @@ npx remotion render <CompositionId> ..\..\episodes\<tập>\04_remotion\<shot_id>
 ```
 
 Composition id bằng `shot_id` (ví dụ `s003`).
+
+---
+
+## 8. Chín cảnh 2.5D theo master_bible (thay hành vi cũ khi mâu thuẫn)
+
+Màu nằm ở `BIBLE` trong `src/styles/theme.ts`. Tên prop chuẩn là type trong từng file `src/components/fern/`. Mọi cảnh cần `sourceId`.
+
+| `scene_type` | Component | Props chính (dấu `?` là tùy chọn) |
+| --- | --- | --- |
+| `08` | `TacticalVectorMap` | `mapSrc`, `variant`, `markers` (có thể rỗng), `regions?`, `arcs?`, `zoomTo?` |
+| `09` | `VintageMapPins` | `mapSrc`, `photos`, `route?`, `routeStartFrame?`, `textureSrc?` |
+| `10` | `DocumentHighlight` | `before`, `keyPhrase`, `after`, `highlightStartFrame?` |
+| `11` | `TestimonyQuoteCard` | `photoSrc`, `name`, `quote`, `attribution`, `date`, `highlight?`, `recordLabel?` |
+| `12` | `RelationshipBoard` | `left`, `right` (`photoSrc`, `name`, `role`), `linkLabel` |
+| `13` | `DataChartStat` | `points`, `markers?`, `xTicks?`, `yMax?`, `unit?` |
+| `14` | `ArchivalMediaFrame` | `photoSrc`, `caption?`, `rotationDeg?`, `textureSrc?` |
+| `15` | `SplitScreenComparison` | `leftSrc` (still 3D), `rightSrc` (ảnh thật), `leftLabel?`, `rightLabel?` |
+| `17` | `EvidenceBoardPan` | `items`, `links`, `waypoints` (`atFrame`, `x`, `y`, `zoom`), `boardScale?` |
+
+Chữ trong `DocumentHighlight`, lời khai và số liệu phải lấy từ nguồn thật; không dùng chữ giả lấp chỗ.

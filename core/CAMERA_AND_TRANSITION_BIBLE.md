@@ -12,7 +12,7 @@ Khi file khác ghi khác về chuyển động camera hoặc chuyển cảnh, fi
 
 ### 1.1 Chống lặp (`Anti-Repetition`)
 
-**Tuyệt đối không để 2 shot 3D liên tiếp dùng cùng một `camera_move` hoặc cùng góc máy.** "Liên tiếp" là hai shot 3D kề nhau trong thứ tự các shot 3D, kể cả khi có shot 2.5D xen giữa. `build_shot.py` dừng và báo lỗi khi vi phạm.
+**Tuyệt đối không để 2 shot 3D liên tiếp dùng cùng một `camera_move` hoặc cùng góc máy.** "Liên tiếp" là hai shot 3D kề nhau trong thứ tự các shot 3D, kể cả khi có shot 2.5D xen giữa. `camera_rig.validate_camera_sequence()` được `build_shot.py` gọi, dừng và báo lỗi khi vi phạm.
 
 ### 1.2 Chống vọt lố (`Anti-Overshoot`)
 
@@ -95,3 +95,40 @@ Shot không có `camera_move` chạy theo `camera_path.from → to` như cũ, v�
 | `OVERHEAD_TILT_SHIFT` | `mode`: `slide` (mặc định) hoặc `orbit`; `pitch_deg`: `-38` đến `-42` (mặc định `-40`) |
 
 Sa bàn dựng ở tỷ lệ nhỏ (`diorama.model_scale`) thì vận tốc trượt được nhân cùng tỷ lệ, để chuyển động trên màn hình không đổi.
+
+---
+
+## 6. Loại cảnh và cú máy
+
+Thước đo bố cục: `research/ref_frames/master_bible/`. Cú máy mặc định theo `core/DIRECTOR_REASONING_PLAYBOOK.md` mục 2; số liệu ở file này không đổi.
+
+| `scene_type` | Ràng buộc máy do code kiểm tra |
+| --- | --- |
+| `07_3D_DIORAMA_MAQUETTE` | Chỉ `OVERHEAD_TILT_SHIFT` |
+| `16_3D_ACTION_TABLEAU` | Chỉ `LONG_CONTINUOUS_SWEEP`, `CREEPING_ORBIT`, `LOW_ANGLE_DREAD` |
+| Còn lại (3D) | Một trong sáu cú máy |
+
+**Playbook và số khóa lệch nhau về thời lượng:** playbook gợi ý `05` dài `5–8 s` với `LONG_CONTINUOUS_SWEEP` và `16` dài `6–14 s`. Cú máy này khóa ở `10–18 s`, nên shot ngắn hơn `10 s` dùng `SLOW_PUSH_IN` (`05`) hoặc `CREEPING_ORBIT` / `LOW_ANGLE_DREAD` (`16`).
+
+**Action Tableau (`freeze_pose_frame`):** nhân vật rig bị đóng băng ở đúng một frame rồi nướng thành mesh tĩnh. Không chạy animation đi lại. Chỉ máy quay chuyển động.
+
+```json
+{"id": "s040", "type": "3D", "scene_type": "16_3D_ACTION_TABLEAU", "scene_mode": "closeup_glb",
+ "look_preset": "tableau_dusk", "camera_move": "LOW_ANGLE_DREAD", "freeze_pose_frame": 14,
+ "camera_path": {"from": [2.0, -4.0, 0.8], "focus": "runner"},
+ "assets": [
+   {"name": "street", "role": "architecture", "file": "street/shopfront.glb", "at": [0, 0, 0]},
+   {"name": "runner", "role": "character", "file": "mixamo/running.fbx", "at": [0, -0.5, 0], "height_m": 1.75}
+ ]}
+```
+
+Đường dẫn trong ví dụ là tên minh họa, chưa có sẵn trong `blender_kit/assets/`.
+
+## 7. Nhịp chuyển cảnh theo mạch kể
+
+| Tình huống | `transition_out` |
+| --- | --- |
+| Mở chương mới, cú twist nặng | `BLACK_BEAT` |
+| Chuyển giữa 3D và 2.5D | `FOG_WIPE` |
+| Sang ảnh tư liệu, hồ sơ, lời khai (`10`, `11`, `14`) | `FLASH_STING` |
+| Trong cùng cụm bối cảnh | Cắt cứng, hoặc giữ một cú máy liên tục |

@@ -33,6 +33,7 @@ export type Shot = {
   type: '3D' | '2.5D' | 'ARCHIVAL';
   duration_sec: number;
   vo_cue?: string;
+  scene_type?: string; // mã 01–17 trong core/DIRECTOR_REASONING_PLAYBOOK.md
   component?: string;
   skin?: Skin;
   props?: Record<string, unknown>;

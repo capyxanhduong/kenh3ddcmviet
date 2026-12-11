@@ -1,6 +1,6 @@
 ---
 name: remotion-25d-composer
-description: Use when building or rendering the 2.5D shots and global overlays of a kenh3ddcmviet episode in Remotion. Implements the 8 components of the investigation and science_history skins (ChapterSplatterCard, PressHighlightCard, TacticalVectorMap, PhosphorCrtHud, UnitScaleGrid on canvas, LaserEvidenceBoard, DroneInfraredHud, PolaroidDeskScene), the 5 global overlays, and wraps every 2.5D shot in CameraRig and FilmGrainOverlay.
+description: Use when building or rendering the 2.5D shots and global overlays of a kenh3ddcmviet episode in Remotion. Implements scene types 08-15 and 17 (TacticalVectorMap, VintageMapPins, DocumentHighlight, TestimonyQuoteCard, RelationshipBoard, DataChartStat, ArchivalMediaFrame, SplitScreenComparison, EvidenceBoardPan) matched to the master_bible keyframes, plus the 5 global overlays.
 ---
 
 # Remotion 2.5D Composer
@@ -15,6 +15,8 @@ Không kích hoạt cho shot 3D (dùng `blender-shot-builder`) hay ghép hình c
 
 ## File cần đọc trước
 
+- `research/ref_frames/master_bible/08..15, 17`: thước đo duy nhất. Sạch HUD và lưới thừa. Cấm trích thêm frame từ `research/ref_videos/`.
+- `core/REMOTION_25D_SPEC.md` mục 8: props của 9 component. Khi mâu thuẫn với phần cũ của file đó, mục 8 thắng.
 0. `core/ERROR_PREVENTION_MATRIX.md`: bắt buộc đọc trước khi sinh hoặc sửa code (font, concurrency, canvas, màu).
 1. `core/REMOTION_25D_SPEC.md`: props, hành vi, token, overlay. Đây là nguồn chuẩn cho tên prop.
 2. `core/COMPLIANCE_AND_CITATIONS.md` mục 3–4: che nội dung, vị trí nguồn và nhãn.
@@ -23,7 +25,7 @@ Không kích hoạt cho shot 3D (dùng `blender-shot-builder`) hay ghép hình c
 
 ## Quy trình thực hiện từng bước
 
-1. **Kiểm tra môi trường Remotion.** `remotion_kit/` hiện chưa có `package.json`. Nếu chưa có, khởi tạo project Remotion trong `remotion_kit/` (dùng skill `remotion:remotion-create` nếu có), rồi cài `@remotion/google-fonts` cho font tiếng Việt. Không tạo thêm thư mục ngoài cấu trúc `src/components/fern/`, `src/overlays/`, `src/styles/`, `public/`.
+1. **Kiểm tra môi trường Remotion.** Trong `remotion_kit/`: `npm install` rồi `npm run typecheck`. Xem 9 cảnh mẫu: `npm run render:gallery`.
 
 2. **Token trước.** Đặt màu, font, motion ở `src/styles/` đúng như `core/REMOTION_25D_SPEC.md` mục 2. Không viết mã màu thẳng vào component.
 
@@ -33,7 +35,7 @@ Không kích hoạt cho shot 3D (dùng `blender-shot-builder`) hay ghép hình c
    - `id` bằng `shot_id` (ví dụ `s003`).
    - `durationInFrames` lấy từ `transcript_sync.json` theo `shots[].durationInFrames` của shot đó.
    - `defaultProps` lấy từ `props` trong storyboard, kèm `skin`.
-   - Bọc trong `CameraRig`, và thêm `FilmGrainOverlay` (`opacity` 0.04–0.06, mặc định 0.05).
+   - Mỗi component tự lo chuyển động (CameraRig, zoom, pan hoặc waypoints); không bọc thêm. `FilmGrainOverlay` phủ một lần cho cả tập.
 
 5. **Overlay toàn tập.** Composition `overlay` dài bằng tổng thời lượng tập, nền trong suốt:
    - `SourceCitation` cho mỗi shot có `source_id`, nội dung là `source_label` của nguồn đó, thời gian theo `startFrame`–`endFrame` của shot.
@@ -69,9 +71,8 @@ Không kích hoạt cho shot 3D (dùng `blender-shot-builder`) hay ghép hình c
 
 ## Checklist tự kiểm tra
 
-- [ ] Mỗi shot 2.5D có đúng một `component` trong danh sách 8 component và một `skin` hợp lệ.
+- [ ] Mỗi shot 2.5D có `scene_type` `08`–`15` hoặc `17`, đúng `component` tương ứng, và khớp tấm `master_bible/`.
 - [ ] Props khớp tên trong `core/REMOTION_25D_SPEC.md`; `UnitScaleGrid` vẽ bằng `<canvas>`.
-- [ ] Mọi shot được bọc trong `CameraRig` (scale 1.00 → 1.04) và có `FilmGrainOverlay`.
 - [ ] Animation chỉ dùng `useCurrentFrame()`, `interpolate`, `spring`; không `Math.random()`, không CSS transition.
 - [ ] Font tiếng Việt lấy từ `src/styles/fonts.ts`, subset `vietnamese`.
 - [ ] Mọi `source_id` dùng trong component tồn tại trong `sources.json`.

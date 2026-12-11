@@ -14,7 +14,8 @@ Các luật dưới đây là bắt buộc. Nếu yêu cầu của người dùn
 2. Đọc thêm đúng file spec của khâu đang làm. Bảng ở mục 3.
 3. **Trước khi sinh hoặc sửa bất kỳ code Blender hay Remotion nào, bắt buộc đọc `core/ERROR_PREVENTION_MATRIX.md`.** Thông số trong file đó bị khóa.
 4. Không đọc toàn bộ `research/` nếu không cần. Các file research là tham chiếu, không phải đầu vào của pipeline.
-5. **Trước khi chỉnh look, dựng cảnh 3D, vẽ bản đồ hoặc chia storyboard: bắt buộc mở xem `research/ref_frames/`** (mục 9).
+5. **Trước khi chỉnh look, dựng cảnh 3D, vẽ bản đồ hoặc chia storyboard: bắt buộc mở xem `research/ref_frames/master_bible/`** (mục 9).
+6. **Chia storyboard hoặc viết kịch bản: bắt buộc đọc `core/DIRECTOR_REASONING_PLAYBOOK.md`** (mục 10).
 
 ## 2. Tiết kiệm quota: chỉ load một skill
 
@@ -41,6 +42,7 @@ Mỗi lần chỉ load **đúng một** skill trong `.claude/skills/` ứng vớ
 | Remotion, component, overlay | `core/REMOTION_25D_SPEC.md` |
 | Audio, Whisper, SFX, loudness | `core/AUDIO_AND_SYNC_SPEC.md` |
 | Nguồn, che nội dung, credits | `core/COMPLIANCE_AND_CITATIONS.md` |
+| Chọn loại cảnh (17 loại) | `core/DIRECTOR_REASONING_PLAYBOOK.md` |
 | Nhịp kịch bản | `research/04_pacing_and_script_patterns.md` |
 | Âm thanh cần tải | `audio_kit/PIXABAY_SFX_MANIFEST.md` |
 
@@ -91,12 +93,40 @@ Mỗi khâu kết thúc phải kiểm tra trước khi commit:
 7. `blender-shot-builder`, `remotion-25d-composer`
 8. `master-assembler`
 
-## 9. Tham chiếu hình ảnh bắt buộc (chỉ dùng nội bộ)
+## 9. Thước đo hình ảnh duy nhất (chỉ dùng nội bộ)
 
 Áp dụng cho **mọi phiên mới**, kể cả Antigravity và Claude Code.
 
-1. Trước khi **chỉnh look, dựng cảnh 3D, vẽ bản đồ hoặc chia storyboard**, phải mở xem ảnh trong `research/ref_frames/`. `research/ref_frames/README.md` ghi ảnh nào dùng cho việc nào. Chưa xem thì chưa làm.
-2. Cần thêm góc máy, ánh sáng hoặc nhịp cắt chưa có trong đó thì trích thêm frame từ `research/ref_videos/` (`01_el_mencho`, `02_biggest_nuke`, `03_heydrich`) bằng `ffmpeg`.
-3. Đây là hình của kênh khác. **Tuyệt đối không đưa frame, clip hay âm thanh từ hai thư mục này vào video xuất bản**, thumbnail, hoặc thư mục `episodes/`. Chỉ học ánh sáng, hậu cảnh, bản đồ và bố cục.
+1. **17 Master Keyframes** trong `research/ref_frames/master_bible/` (`01_*.png` … `17_*.png`) là thước đo kỹ thuật **DUY NHẤT** của toàn kênh. Trước khi chỉnh look, dựng cảnh 3D, vẽ bản đồ hoặc chia storyboard, mở đúng tấm của loại cảnh đang làm. Chưa xem thì chưa làm.
+2. **Cấm trích xuất thêm frame mới từ `research/ref_videos/`.** Không dùng ảnh tham chiếu nào khác để đặt chuẩn.
+3. Đây là ảnh tham chiếu. **Tuyệt đối không đưa frame, clip hay âm thanh từ `research/ref_frames/` và `research/ref_videos/` vào video xuất bản**, thumbnail, hoặc thư mục `episodes/`. Chỉ học ánh sáng, hậu cảnh và bố cục.
 4. Hai thư mục nằm trong `.gitignore`. Không commit, không `git add -f`.
-5. Máy mới clone repo sẽ không có hai thư mục này. Khi thiếu, báo chủ kênh và xin file; không đoán phong cách.
+5. Máy mới clone repo sẽ không có hai thư mục này. Khi thiếu `master_bible/`, báo chủ kênh và xin file; không đoán phong cách.
+
+## 10. Kiến trúc 2 Tầng độc lập
+
+| Tầng | Quyết định | Nguồn khóa |
+| --- | --- | --- |
+| 1: Đạo diễn kịch bản | **VẼ CÁI GÌ**: chọn một trong 17 loại cảnh (`scene_type`) cho từng câu thoại | `core/DIRECTOR_REASONING_PLAYBOOK.md` |
+| 2: Thi công hình | **NHÌN NHƯ THẾ NÀO** | `blender_kit/look.py`, `blender_kit/camera_rig.py`, `remotion_kit/src/styles/theme.ts`, `research/ref_frames/master_bible/` |
+
+- Tầng 1 không đổi màu, đèn, ống kính. Tầng 2 không đổi loại cảnh. Cảnh không dựng được thì trả về Tầng 1, không tự hạ cấp.
+- Loại 3D: `01`–`07`, `16` (`blender_kit/scene_types.py`). Loại 2.5D: `08`–`15`, `17` (`remotion_kit/src/components/fern/`).
+- Component cũ ngoài 9 loại này (`ChapterSplatterCard`, `PressHighlightCard`, `PhosphorCrtHud`, `UnitScaleGrid`, `LaserEvidenceBoard`, `DroneInfraredHud`, `PolaroidDeskScene`) được giữ để tương thích, không chọn cho tập mới.
+- Thời lượng và cú máy: playbook gợi ý, `core/CAMERA_AND_TRANSITION_BIBLE.md` khóa. `LONG_CONTINUOUS_SWEEP` chỉ chạy được với shot `10–18 s`; shot ngắn hơn chọn cú máy khác.
+
+## 11. Zero Primitive Hero
+
+1. Cấm dựng phòng hoặc phố bằng một tấm plane. Cảnh `01`, `02`, `05`, `16` phải có asset kiến trúc thật (`"role": "architecture"`).
+2. Cấm nặn nhân vật hoặc vải của cảnh cận và Action Tableau bằng khối cầu, trụ, hộp. Dùng mô hình giải phẫu trơn thật (`CC0`, `CC BY`, Mixamo) với `"role": "character"`.
+3. Sa bàn `07` là mô hình thu nhỏ, được dùng khối và người của `blender_kit/figures.py`.
+4. `scene_mode: legacy_primitives` và shot thiếu `scene_type` chỉ chạy được với `--allow-legacy`, dành cho shot thử của `ep00_template`.
+5. Thiếu asset thì đi săn (mục 12) hoặc báo chủ kênh. Không thay bằng hình khối.
+
+## 12. Săn asset theo đề tài (Topic-First)
+
+1. Chọn cảnh đắt nhất cho đề tài trước, rồi mới liệt kê asset. **Không giới hạn số lượng đạo cụ.**
+2. Asset thiếu thì tự tìm và tải: `CC0` (Poly Haven), `CC BY` (Sketchfab). **Tuyệt đối cấm `CC BY-NC`** và mọi biến thể `NC`.
+3. Mixamo cần đăng nhập Adobe: nếu phiên không đăng nhập được, liệt kê tên nhân vật và animation để chủ kênh tải.
+4. Lưu vĩnh viễn vào `blender_kit/assets/` (không commit, giữ trên máy sản xuất) và ghi `blender_kit/CREDITS.md`.
+5. Quy trình giấy phép ở mục 5 và `blender_kit/ASSET_POLICY.md` vẫn áp dụng đầy đủ.

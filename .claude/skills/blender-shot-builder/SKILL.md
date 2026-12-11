@@ -1,6 +1,6 @@
 ---
 name: blender-shot-builder
-description: Use when building or rendering a [3D] shot of a kenh3ddcmviet episode from storyboard.json. Runs blender_kit/scripts/build_shot.py with Blender 5.3 Eevee to set up a 1–2 m² micro-set, mannequin levels 1–3, one of three lighting rigs and a dolly or orbit camera within the 8 GB VRAM budget.
+description: Use when building or rendering a [3D] shot of a kenh3ddcmviet episode from storyboard.json. Runs blender_kit/scripts/build_shot.py with Blender 5.3 Eevee for scene types 01-07 and 16 (including the freeze-pose Action Tableau) with real architecture and character assets, a look preset and one of six camera moves within the 8 GB VRAM budget.
 ---
 
 # Blender Shot Builder
@@ -15,6 +15,8 @@ Không kích hoạt cho shot 2.5D (dùng `remotion-25d-composer`) hay việc gh�
 
 ## File cần đọc trước
 
+- `research/ref_frames/master_bible/<scene_type>.png`: thước đo duy nhất. Cấm trích thêm frame từ `research/ref_videos/`.
+- `blender_kit/scene_types.py` và `CLAUDE.md` mục 10–12 (2 Tầng, Zero Primitive Hero, săn asset).
 0. `core/ERROR_PREVENTION_MATRIX.md`: bắt buộc đọc trước khi sinh hoặc sửa code.
 1. `core/BLENDER_EEVEE_SPEC.md`: cấu hình Eevee, ngân sách tài nguyên, micro-set, ba cấp mannequin, camera, look preset (`blender_kit/look.py`).
 2. `research/05_lighting_and_camera_notes.md`: chọn look preset theo nội dung.
@@ -22,16 +24,9 @@ Không kích hoạt cho shot 2.5D (dùng `remotion-25d-composer`) hay việc gh�
 
 ## Quy trình thực hiện từng bước
 
-1. **Đọc shot.** Mở `storyboard.json`, tìm shot có `type: "3D"`. Kiểm tra đủ các trường:
-   - `look_preset`: một trong `warm_investigation`, `red_blue_tension`, `modern_teal`.
-   - `character_level`: `1`, `2`, `3` hoặc `null`.
-   - Nếu cấp 2: `identity_marker` là `glasses`, `hair`, `tie` hoặc `blur_strip`.
-   - `camera_motion`: `type` là `dolly_in`, `dolly_out` hoặc `orbit`; `amount` là `0.1–0.3` (m) với dolly, `3–8` (độ) với orbit; `lens_mm` trong 24–85; `fstop` trong 1.8–2.8.
-   - Nếu thiếu hoặc sai, sửa storyboard trước khi render. Script cũng sẽ từ chối.
+1. **Đọc shot.** Shot `3D` phải có `scene_type`, `scene_mode`, `look_preset`, `camera_move`, `camera_path`, `assets` (có `role`). Cú pháp đủ ở đầu `blender_kit/scripts/build_shot.py`. `16` thêm `freeze_pose_frame`: chọn frame pose kịch tính nhất.
 
-2. **Kiểm tra ngân sách cấp 3.** Nếu `character_level: 3`:
-   - Kiểm tra tập chưa có quá 3 shot cấp 3.
-   - Asset `blender_kit/characters/face_closeup.blend` phải có object tên `Face`. Chưa có thì **dừng và báo người dùng**: script không thay bằng mannequin.
+2. **Săn asset còn thiếu trước khi dựng** (Topic-First, không giới hạn số lượng): `CC0` / `CC BY` / Mixamo, cấm `CC BY-NC`. Đọc `NONCOMMERCIAL_BLOCKLIST.md`, ghi `sources.json` và `CREDITS.md`, lưu vĩnh viễn vào `blender_kit/assets/`. Không thay asset thiếu bằng hình khối.
 
 3. **Render still trước (bắt buộc).** Không render MP4 khi chưa duyệt still:
 
@@ -42,7 +37,8 @@ Không kích hoạt cho shot 2.5D (dùng `remotion-25d-composer`) hay việc gh�
    Mở `episodes/<tập>/03_blender/renders/<shot_id>/_still.png` và kiểm tra:
    - Chủ thể trong khung, không bị cắt mép.
    - Không có vật nào xuyên nhau.
-   - Đúng một look_preset; màu đèn và world khớp preset.
+   - Khớp tinh thần tấm `master_bible/` cùng loại: tối giản, nhiều khoảng trống âm, ánh sáng có chủ đích, vật liệu mờ sạch.
+   - Không có T-pose, không có phòng trống một tấm plane.
    - Vùng nét nằm trên chủ thể.
 
 4. **Render đầy đủ.** Chỉ khi still đạt:
@@ -70,9 +66,9 @@ Không kích hoạt cho shot 2.5D (dùng `remotion-25d-composer`) hay việc gh�
 ## Checklist tự kiểm tra
 
 - [ ] Shot có `type: "3D"`; `scene_mode` và `look_preset` hợp lệ và khớp nhau.
-- [ ] `camera_motion` nằm trong dải; có chuyển động (không đứng yên).
-- [ ] Cấp 2 có `identity_marker`; cấp 3 có asset `Face`.
-- [ ] Đã xem still và đạt cả bốn điểm ở bước 3.
+- [ ] `camera_move` hợp lệ; không lặp cú máy với shot 3D liền kề.
+- [ ] Đạt Zero Primitive Hero; `16` đã đóng băng pose.
+- [ ] Đã xem still và đạt mọi điểm ở bước 3.
 - [ ] Số frame khớp `durationInFrames` của shot.
 - [ ] Render chạy với tối đa hai tiến trình Blender, không giảm samples.
 - [ ] Không có file `.blend1` hoặc render nằm ngoài thư mục đúng.

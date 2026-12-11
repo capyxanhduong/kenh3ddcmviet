@@ -25,7 +25,7 @@ class CameraError(ValueError):
     pass
 
 
-def check_sequence(shots, shot_id):
+def validate_camera_sequence(shots, shot_id):
     """Anti-Repetition: hai shot 3D liên tiếp không được cùng camera_move hoặc cùng góc máy."""
     threed = [s for s in shots if s.get("type") == "3D"]
     index = next(i for i, s in enumerate(threed) if s["id"] == shot_id)

@@ -9,8 +9,13 @@ Tham số (sau dấu "--"):
   --still                render 1 frame giữa (frame floor(số frame / 2)) ra _still.png. BẮT BUỘC duyệt trước khi render full.
   --png                  xuất chuỗi PNG thay vì MP4 (render dừng giữa chừng thì chạy lại để tiếp tục)
   --frames <n>           giới hạn số frame (chỉ để thử nghiệm; không dùng khi xuất bản)
+  --allow-legacy         cho phép shot thử cũ không có scene_type (ep00_template). Không dùng cho tập thật.
 
 Storyboard cho mỗi shot 3D:
+  scene_type:  01_3D_… đến 07_3D_… hoặc 16_3D_ACTION_TABLEAU (blender_kit/scene_types.py)
+  assets[].role: architecture | character | hero (đạo cụ phụ thì bỏ trống)
+  assets[].instances: [{"at": [x, y, z], "recolor"?: "#.."}] nhân bản nhẹ (đám đông)
+  freeze_pose_frame (shot hoặc asset): đóng băng rig ở đúng một frame của animation, chỉ máy quay chuyển động
   scene_mode:  closeup_glb | diorama_maquette | legacy_primitives
   look_preset: tên trong blender_kit/look.py (PRESETS). Mode của preset phải khớp scene_mode.
   closeup_glb:       "assets": [{name, file, at, face?, scale?}], "camera_path", "extra_lights"?
@@ -37,6 +42,7 @@ sys.path.insert(0, BLENDER_KIT)
 import camera_rig  # noqa: E402
 import figures  # noqa: E402
 import look  # noqa: E402
+import scene_types  # noqa: E402
 
 ASSETS_DIR = os.path.join(BLENDER_KIT, "assets")
 SCENE_MODES = ("closeup_glb", "diorama_maquette", "legacy_primitives")
@@ -58,10 +64,11 @@ def parse_args():
     parser.add_argument("--still", action="store_true")
     parser.add_argument("--png", action="store_true")
     parser.add_argument("--frames", type=int)
+    parser.add_argument("--allow-legacy", action="store_true")
     return parser.parse_args(argv)
 
 
-def load_shot(episode, shot_id):
+def load_shot(episode, shot_id, allow_legacy=False):
     sb_path = os.path.join(episode, "01_script", "storyboard.json")
     if not os.path.isfile(sb_path):
         fail(f"không thấy {sb_path}")
@@ -72,6 +79,9 @@ def load_shot(episode, shot_id):
         fail(f"storyboard không có shot {shot_id}")
     if shot["type"] != "3D":
         fail(f"{shot_id} có type {shot['type']}, build_shot chỉ dựng shot 3D")
+    errors = scene_types.validate_shot(shot, allow_legacy)
+    if errors:
+        fail("\n  ".join(errors))
     mode = shot.get("scene_mode")
     if mode not in SCENE_MODES:
         fail(f"{shot_id}: scene_mode {mode!r} không hợp lệ, phải là một trong {SCENE_MODES}")
@@ -84,11 +94,10 @@ def load_shot(episode, shot_id):
     if mode == "legacy_primitives" and shot.get("character_level") not in (None, 1, 2, 3):
         fail(f"{shot_id}: character_level phải là 1, 2, 3 hoặc null")
 
-    if shot["type"] == "3D":
-        try:
-            camera_rig.check_sequence(storyboard["shots"], shot_id)
-        except camera_rig.CameraError as error:
-            fail(str(error))
+    try:
+        camera_rig.validate_camera_sequence(storyboard["shots"], shot_id)
+    except camera_rig.CameraError as error:
+        fail(str(error))
 
     fps = storyboard.get("fps", 30)
     frames = round(shot.get("duration_sec", 5) * fps)
@@ -302,7 +311,44 @@ def add_patient(spec):
     figures.drape("sheet", body, 0.43, from_y, to_y, top, sheet)
 
 
-def place_assets(shot_id, items, preset):
+def freeze_pose(new, frame, label):
+    """Đưa rig về đúng một frame của animation rồi nướng thành mesh tĩnh. Sau đó không còn gì chuyển động."""
+    scene = bpy.context.scene
+    ranges = [o.animation_data.action.frame_range for o in new if o.animation_data and o.animation_data.action]
+    if ranges:
+        first = math.floor(min(r[0] for r in ranges))
+        last = math.ceil(max(r[1] for r in ranges))
+        if not first <= frame <= last:
+            fail(f"{label}: freeze_pose_frame {frame} ngoài animation {first}–{last}")
+    else:
+        print(f"CẢNH BÁO {label}: file không có animation, giữ nguyên tư thế sẵn có (kiểm tra still, tránh T-pose)")
+    previous = scene.frame_current
+    scene.frame_set(frame)
+    meshes = bake_meshes(new)
+    scene.frame_set(previous)
+    for o in meshes:
+        o.animation_data_clear()
+    return meshes
+
+
+def add_instances(meshes, spec, origin, placed):
+    """Nhân bản dùng chung mesh (nhẹ VRAM). "recolor" chỉ nhuộm bản đó, ví dụ người đỏ giữa đám đông."""
+    for i, inst in enumerate(spec["instances"]):
+        offset = resolve_xyz(inst["at"], placed) - origin
+        for source in meshes:
+            copy = source.copy()
+            bpy.context.scene.collection.objects.link(copy)
+            copy.location = source.location + offset
+            if "recolor" in inst:
+                copy.data = source.data.copy()
+                for slot in copy.material_slots:
+                    if slot.material:
+                        material_copy = slot.material.copy()
+                        look.tint_material(material_copy, inst["recolor"], 0.0)
+                        slot.material = material_copy
+
+
+def place_assets(shot_id, items, preset, freeze_default=None):
     placed = {}
     tinted = set()
     for it in items:
@@ -311,13 +357,22 @@ def place_assets(shot_id, items, preset):
         import_file(path)
         new = [o for o in bpy.data.objects if o.name not in before]
         new = remove_bone_shapes(new)
-        if "lean" in it:
+        freeze = it.get("freeze_pose_frame", freeze_default if it.get("role") == "character" else None)
+        if freeze is not None:
+            new = freeze_pose(new, freeze, it["name"])
+        elif "lean" in it or "instances" in it:
             new = bake_meshes(new)
+        if "lean" in it:
             lean_forward(new, it["lean"])
         roots = [o for o in new if o.parent is None]
         meshes = [o for o in new if o.type == "MESH"]
         if not meshes:
             fail(f"{it['file']} không có mesh nào sau khi import")
+        if it.get("role") == "character":
+            vertices = sum(len(o.data.vertices) for o in meshes)
+            if vertices < scene_types.MIN_CHARACTER_VERTS:
+                fail(f"{it['file']}: chỉ {vertices} đỉnh, không đạt Zero Primitive Hero "
+                     f"(tối thiểu {scene_types.MIN_CHARACTER_VERTS}). Dùng mô hình giải phẫu thật.")
 
         bpy.context.view_layer.update()
         raw = [o.matrix_world @ Vector(c) for o in meshes for c in o.bound_box]
@@ -372,6 +427,9 @@ def place_assets(shot_id, items, preset):
                 look.anti_plastic(slot.material, mannequin="mannequin" in it["file"])
                 if slot.material and it.get("opaque"):
                     make_opaque(slot.material)
+
+        if "instances" in it:
+            add_instances(meshes, it, target, placed)
 
         top = mx.z + delta.z
         center = (mn + mx) / 2 + delta
@@ -655,7 +713,7 @@ def purge_orphans():
 
 def main():
     args = parse_args()
-    shot, fps, frames = load_shot(args.episode, args.shot)
+    shot, fps, frames = load_shot(args.episode, args.shot, args.allow_legacy)
     if args.frames:
         frames = min(frames, args.frames)
 
@@ -675,7 +733,9 @@ def main():
         look.apply_look(scene, shot["look_preset"], CENTER, lights=shot.get("preset_lights", True),
                         world=shot.get("world"))
         look.add_environment(scene, shot.get("environment"))
-        placed = place_assets(shot["id"], items, preset)
+        placed = place_assets(shot["id"], items, preset, shot.get("freeze_pose_frame"))
+        # Import FBX/glTF có thể đổi fps và dải frame của cảnh: đặt lại.
+        scene.render.fps, scene.frame_start, scene.frame_end = 30, 1, frames
         if "patient" in shot:
             add_patient(shot["patient"])
         add_extra_lights(shot, placed)
@@ -695,6 +755,8 @@ def main():
             fail(f"{shot['id']}: mannequin_tone phải là grey hoặc white")
         build_legacy_mannequin(shot.get("character_level"), tone, shot.get("identity_marker"))
         build_legacy_camera(cam, float(cam["amount"]), float(cam["lens_mm"]), float(cam["fstop"]), frames)
+
+    look.enforce_anti_plastic_pass()  # bắt buộc, luôn là bước cuối trước khi render
 
     out = os.path.join(os.path.abspath(args.episode), "03_blender", "renders")
     os.makedirs(os.path.join(out, args.shot) if (args.still or args.png) else out, exist_ok=True)

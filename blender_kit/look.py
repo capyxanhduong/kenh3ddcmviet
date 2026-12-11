@@ -85,6 +85,64 @@ PRESETS = {
         "lens_mm": 55,
         "fstop": 2.8,
     },
+    # ---- Preset theo master_bible (core/DIRECTOR_REASONING_PLAYBOOK.md). Chưa duyệt still: chỉnh theo --still.
+    "council_green": {  # 01: phòng ốp gỗ xanh rêu, đèn trần ấm
+        "mode": "closeup_glb", "world_hex": "#0C120F", "world_strength": 0.12, "fog": None,
+        "lights": [
+            {"name": "top", "type": "AREA", "hex": "#FFE6C4", "power": 110, "size": 1.4, "offset": (0.0, -0.4, 1.7)},
+            {"name": "fill", "type": "AREA", "hex": "#7E9A8C", "power": 25, "size": 1.6, "offset": (0.0, -2.2, 0.2)},
+        ],
+        "keep_natural": 0.85, "tint_hex": "#FFE6C4", "lens_mm": 55, "fstop": 2.8,
+    },
+    "concrete_crowd": {  # 02: hầm bê tông xám lạnh, một người đỏ (đèn đỏ khai ở extra_lights)
+        "mode": "closeup_glb", "world_hex": "#9AA6AE", "world_strength": 0.35,
+        "fog": {"hex": "#9AA6AE", "density": 0.02, "anisotropy": 0.3},
+        "lights": [
+            {"name": "back", "type": "AREA", "hex": "#E4EEF5", "power": 220, "size": 3.0, "offset": (0.0, 3.0, 1.4)},
+            {"name": "key", "type": "AREA", "hex": "#C9D6DF", "power": 60, "size": 1.5, "offset": (-1.8, -1.6, 1.0)},
+        ],
+        "keep_natural": 0.85, "tint_hex": "#C9D6DF", "lens_mm": 55, "fstop": 2.8,
+    },
+    "portrait_spot": {  # 03: nền xanh đen trống, một chùm sáng từ trên
+        "mode": "closeup_glb", "world_hex": "#0B1316", "world_strength": 0.20,
+        "fog": {"hex": "#16262B", "density": 0.03, "anisotropy": 0.6},
+        "lights": [
+            {"name": "spot", "type": "SPOT", "hex": "#DCEBF0", "power": 220, "spot_deg": 42,
+             "offset": (0.0, 0.5, 2.2)},
+            {"name": "face", "type": "AREA", "hex": "#B8C9D0", "power": 30, "size": 1.0, "offset": (-0.9, -1.5, 0.6)},
+        ],
+        "keep_natural": 0.85, "tint_hex": "#DCEBF0", "lens_mm": 55, "fstop": 2.8,
+    },
+    "macro_ember": {  # 04: gần đen, khoảng trống âm lớn, hắt đỏ sẫm một bên
+        "mode": "closeup_glb", "world_hex": "#0E0B0C", "world_strength": 0.15, "fog": None,
+        "lights": [
+            {"name": "key", "type": "AREA", "hex": "#E8E2DA", "power": 55, "size": 0.7, "offset": (0.8, -0.9, 0.1)},
+            {"name": "ember", "type": "AREA", "hex": "#8A1F17", "power": 40, "size": 1.0, "offset": (-1.6, 0.4, -0.5)},
+        ],
+        "keep_natural": 0.85, "tint_hex": "#E8E2DA", "lens_mm": 65, "fstop": 2.0,
+    },
+    "overcast_street": {  # 05: phố ban ngày, nắng nghiêng dịu
+        "mode": "closeup_glb", "world_hex": "#C7D2DA", "world_strength": 0.70, "fog": None,
+        "lights": [],
+        "sun": {"hex": "#FFE9C9", "energy": 2.6, "angle_deg": 4, "elevation_deg": 32},
+        "keep_natural": 0.95, "tint_hex": "#FFFFFF", "lens_mm": 50, "fstop": 2.8,
+    },
+    "slate_studio": {  # 06: một vật thể giữa nền xanh xám phẳng
+        "mode": "closeup_glb", "world_hex": "#222831", "world_strength": 1.0, "fog": None,
+        "lights": [
+            {"name": "key", "type": "AREA", "hex": "#F2F4F7", "power": 80, "size": 2.0, "offset": (-0.8, -1.4, 1.1)},
+            {"name": "rim", "type": "AREA", "hex": "#B7C4D1", "power": 40, "size": 1.0, "offset": (1.2, 0.8, 0.5)},
+        ],
+        "keep_natural": 0.95, "tint_hex": "#FFFFFF", "lens_mm": 55, "fstop": 2.8,
+    },
+    "tableau_dusk": {  # 16: phố chạng vạng, trời đục, đèn đường ấm (đèn đường khai ở extra_lights)
+        "mode": "closeup_glb", "world_hex": "#6F7E8A", "world_strength": 0.45, "fog": None,
+        "lights": [
+            {"name": "key", "type": "AREA", "hex": "#D5E0E8", "power": 150, "size": 2.5, "offset": (-2.0, -2.0, 2.0)},
+        ],
+        "sun": {"hex": "#C8D4DE", "energy": 1.2, "angle_deg": 20, "elevation_deg": 45},
+        "keep_natural": 0.90, "tint_hex": "#D5E0E8", "lens_mm": 50, "fstop": 2.8,
+    },
     "diorama_maquette": {
         "mode": "diorama_maquette",
         "world_hex": "#0D171C",
@@ -267,6 +325,13 @@ def anti_plastic(mat, mannequin=False):
     bsdf.inputs["Coat Weight"].default_value = 0.0
 
 
+def enforce_anti_plastic_pass():
+    """Bước cuối bắt buộc của mọi shot 3D: quét toàn bộ material đang dùng, kể cả material tạo bằng code."""
+    for mat in bpy.data.materials:
+        if mat.users and mat.node_tree is not None:
+            anti_plastic(mat)
+
+
 def make_light(name, light_type, hex_color, power, location, aim_at, size=1.0, kelvin=None, spot_deg=None):
     data = bpy.data.lights.new(name, light_type)
     data.color = hex_linear(hex_color)
@@ -300,7 +365,9 @@ def apply_look(scene, name, center, lights=True, world=None):
     for light in (preset["lights"] if lights else []):
         location = Vector(center) + Vector(light["offset"])
         make_light(f"LK_{light['name']}", light["type"], light["hex"], light["power"], location, center,
-                   size=light.get("size", 1.0), kelvin=light.get("kelvin"))
+                   size=light.get("size", 1.0), kelvin=light.get("kelvin"), spot_deg=light.get("spot_deg"))
+    if lights and preset.get("sun"):
+        make_sun(scene, preset["sun"])
     return preset
 
 
@@ -427,16 +494,19 @@ def diorama_materials(preset):
     }
 
 
-def apply_diorama_light(scene, preset):
-    sun_p = preset["sun"]
+def make_sun(scene, sun_p):
     sun = bpy.data.lights.new("LK_sun", "SUN")
     sun.color = hex_linear(sun_p["hex"])
     sun.energy = sun_p["energy"]
     sun.angle = math.radians(sun_p["angle_deg"])
     sun_obj = bpy.data.objects.new("LK_sun", sun)
     scene.collection.objects.link(sun_obj)
-    # elevation 35° so với mặt phẳng ngang; đèn Sun hướng xuống -Z nên rotation X = 90 - 35
+    # elevation so với mặt phẳng ngang; đèn Sun hướng xuống -Z nên rotation X = 90 - elevation
     sun_obj.rotation_euler = (math.radians(90 - sun_p["elevation_deg"]), 0.0, math.radians(-30))
+
+
+def apply_diorama_light(scene, preset):
+    make_sun(scene, preset["sun"])
 
     fill_p = preset["fill"]
     fill = make_light("LK_fill", "AREA", fill_p["hex"], fill_p["power"], fill_p["location"], (0, 0, 0),

@@ -106,6 +106,10 @@ Chuyển cảnh che khung (`transition_out`: `BLACK_BEAT`, `FOG_WIPE`, `FLASH_ST
 
 ---
 
+Preset theo loại cảnh của `master_bible/` (cũng thuộc danh sách hợp lệ): `council_green`, `concrete_crowd`, `portrait_spot`, `macro_ember`, `overcast_street`, `slate_studio`, `tableau_dusk`, `diorama_maquette`. Chọn loại cảnh và thời lượng: `core/DIRECTOR_REASONING_PLAYBOOK.md` (thắng bảng nhịp ở mục 4 khi lệch). Chín component 2.5D hiện hành thay danh sách ở mục 3.
+
+---
+
 ## 6. Camera
 
 - Mọi shot 3D có chuyển động: `dolly_in`, `dolly_out` hoặc `orbit`. Không có shot đứng yên.
