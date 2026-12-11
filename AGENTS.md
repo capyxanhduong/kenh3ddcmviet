@@ -7,10 +7,9 @@ Format: Vietnamese investigative 3D documentary (`12–18 min`, dinner-time view
 ---
 ## 1. AI Team Split & Token Discipline (READ THIS FIRST)
 
-- **Gemini Pro (External — Layer 1 Director)**: Writes scripts (`script.md`), selects shot archetypes (`01–17`), authors `storyboard.json`, and reviews `--still` / rough cuts.
-- **Claude Code / Claude Pro (~20% — Tech Lead)**: Look-dev, first hero sample shot (`s001`), complex lighting/composition fixes.
-- **OpenAI Codex (~80% — Main Builder)**: Batch shot generation following locked `look.py` + `camera_rig.py`, `remotion_kit/` (TypeScript), `pipeline/*.py`, typecheck/syntax fixes.
-- **DeepSeek CLI**: Runs fixed deterministic scripts only (Whisper, FFmpeg). NEVER use to reason or debug Blender/Remotion code.
+- **Gemini Pro (External — Layer 1 Director & Visual QA)**: Writes scripts (`script.md`), selects shot archetypes (`01–17`), authors `storyboard.json`, and reviews `--still` PNGs / rough cuts (replaces multi-round self-review subagents).
+- **Claude Code — 2× Claude Pro Accounts (Layer 2 — Tech Lead & Main Builder)**: Handles 100% of Blender 5.3 look-dev and shot building (`s001..sN`), `remotion_kit/` (TypeScript), `pipeline/*.py`, and syntax/typecheck fixes. Rotate between Account #1 and Account #2 when approaching 5-hour/weekly limits; open a fresh short session per 1–2 shots or per single task to save tokens.
+- **DeepSeek (`$100` Deploy.com / Python scripts)**: Runs fixed deterministic scripts only (Whisper, FFmpeg). NEVER use to reason or debug Blender/Remotion code.
 
 **Token-Saving Rule**: Do **NOT** eagerly read `core/*.md`, `research/`, or `episodes/` at session start. Only open a referenced spec file when your current task directly modifies that subsystem.
 
@@ -76,10 +75,10 @@ Only visual QA reference in the repo: `research/ref_frames/master_bible/01_*.png
 
 - Editing Blender lighting/materials/figures -> `blender_kit/look.py`
 - Editing camera moves/sequences -> `blender_kit/camera_rig.py`
-- Editing shot builder / Mixamo / `freeze_pose_frame` -> `blender_kit/build_shot.py`
+- Editing shot builder / Mixamo / `freeze_pose_frame` -> `blender_kit/scripts/build_shot.py`
 - Designing new episode storyboard -> `core/DIRECTOR_REASONING_PLAYBOOK.md`
 - Checking known Blender/Remotion pitfalls -> `core/ERROR_PREVENTION_MATRIX.md`
-- Checking commercial license rules -> `ASSET_POLICY.md` & `NONCOMMERCIAL_BLOCKLIST.md`
+- Checking commercial license rules -> `blender_kit/ASSET_POLICY.md` & `blender_kit/NONCOMMERCIAL_BLOCKLIST.md`
 
 ---
 ## 6. Luật cứng bổ sung (từ bản CLAUDE.md cũ)

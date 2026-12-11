@@ -1,4 +1,5 @@
 @AGENTS.md
 
 # Claude Code Notes
-- Use your sub-skills (`blender-shot-builder`, `remotion-25d-composer`, `script-architect`) only on-demand for your assigned ~20% tech-lead tasks (look-dev, hero sample shot `s001`, complex lighting/rig fixes).
+- You handle 100% of Layer 2 execution (Blender 3D look-dev & shot building `s001..sN`, Remotion 2.5D `remotion_kit/`, and `pipeline/*.py`) across 2 rotating Claude Pro accounts.
+- Keep sessions short (1–2 shots or 1 focused task per session) and load only the single matching skill in `.claude/skills/` on-demand when needed.
