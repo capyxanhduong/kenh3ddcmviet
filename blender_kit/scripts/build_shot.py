@@ -180,12 +180,26 @@ def face_yaw(at, toward):
 
 
 def remove_bone_shapes(new):
-    """glTF có rig sinh ra mesh phụ (Icosphere) làm hình xương. Chúng làm sai bounding box nên phải xóa."""
+    """Xóa mesh phụ của rig trước khi đo height_m: hình xương, Icosphere thừa và mesh ẩn.
+
+    Chúng làm sai bounding box (người ngồi 1.30 m, gạt tàn 0.04 m phải ra đúng cỡ). Empty không được đo
+    vì height_m chỉ tính trên mesh.
+    """
     shapes = {bone.custom_shape for o in new if o.type == "ARMATURE" for bone in o.pose.bones if bone.custom_shape}
     for o in new:
         if o.type == "ARMATURE":
             for bone in o.pose.bones:
                 bone.custom_shape = None
+    rigged = any(o.type == "ARMATURE" for o in new)
+    for o in new:
+        if o.type != "MESH":
+            continue
+        hidden = o.hide_render or o.hide_viewport or not o.visible_get()
+        # Icosphere không vật liệu, không skin trong file có rig: khối phụ còn sót của importer.
+        stray = (rigged and o.name.startswith("Icosphere") and not o.data.materials
+                 and not any(m.type == "ARMATURE" for m in o.modifiers))
+        if hidden or stray:
+            shapes.add(o)
     kept = [o for o in new if o not in shapes]
     for shape in shapes:
         bpy.data.objects.remove(shape, do_unlink=True)
@@ -485,7 +499,7 @@ def build_camera_path(shot, preset, focus, placed, frames):
         fail(f"fstop {fstop} ngoài dải {min_fstop}–2.8")
     distance = (end - start).length
     if distance < 1e-6:
-        fail(f"{shot['id']}: camera đứng yên, phải có chuyển động (CLAUDE.md mục 4.4)")
+        fail(f"{shot['id']}: camera đứng yên, phải có chuyển động (core/CAMERA_AND_TRANSITION_BIBLE.md)")
     seconds = frames / 30
     limit = 0.3 * seconds / 5 * model_scale
     if distance > limit:

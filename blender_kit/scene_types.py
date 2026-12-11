@@ -53,7 +53,7 @@ def character_count(items):
 def validate_shot(shot, allow_legacy=False):
     """Trả về danh sách lỗi (rỗng là đạt) của một shot 3D."""
     sid = shot.get("id", "?")
-    name = shot.get("scene_type")
+    name = shot.get("scene_type") or shot.get("archetype")  # AGENTS.md gọi trường này là archetype
     if name is None:
         if allow_legacy:
             return []

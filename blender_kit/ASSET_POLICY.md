@@ -13,7 +13,7 @@ Kênh kiếm tiền, nên mọi asset phải cho phép dùng thương mại. Đ�
 | Sketchfab, giấy phép `CC BY` hoặc `CC Attribution` | Được dùng | Phải ghi công trong `blender_kit/CREDITS.md` |
 | Sketchfab, giấy phép `CC0` | Được dùng | Không cần ghi công |
 | Bất kỳ giấy phép có `NonCommercial`, `CC BY-NC`, `CC BY-NC-SA`, `CC BY-NC-ND`, `NC` | **Cấm tuyệt đối** | Xem mục 2 và 3 |
-| Giấy phép `TODO`, `UNKNOWN`, rỗng, hoặc không đọc được | **Cấm** | Theo CLAUDE.md mục 5.2: dừng và hỏi chủ kênh, không đoán |
+| Giấy phép `TODO`, `UNKNOWN`, rỗng, hoặc không đọc được | **Cấm** | Dừng và hỏi chủ kênh, không đoán |
 | Giấy phép "free to use", "for personal use", "editorial only" | **Cấm** | Không rõ thương mại, coi như cấm |
 
 ## 2. Quy trình trước khi tải

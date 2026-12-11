@@ -5,7 +5,7 @@ export type Frame = number; // frame tính từ đầu shot
 export type Skin = 'investigation' | 'science_history';
 export type BadgeKind = 'Simplified visualization' | 'AD';
 
-export type TransitionOut = 'BLACK_BEAT' | 'FOG_WIPE' | 'FLASH_STING' | 'MATCH_MOTION';
+export type TransitionOut = 'BLACK_BEAT' | 'FOG_WIPE' | 'FLASH_STING' | 'MATCH_MOTION' | 'HARD_CUT';
 
 // x, y chuẩn hóa: đầu mũi nhọn của nhãn, ngay trên đầu nhân vật. appearAtFrame tính từ đầu shot.
 export type NameTag = {label: string; x: Norm; y: Norm; appearAtFrame?: Frame};

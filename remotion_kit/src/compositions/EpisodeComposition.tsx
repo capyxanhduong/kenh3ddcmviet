@@ -143,7 +143,7 @@ const validate = (storyboard: Storyboard, sources: Source[]) => {
   const errors: string[] = [];
   const sourceIds = new Set(sources.map((s) => s.id));
   for (const shot of storyboard.shots) {
-    if (shot.transition_out && shot.transition_out !== 'MATCH_MOTION' && !(shot.transition_out in TRANSITIONS)) {
+    if (shot.transition_out && shot.transition_out !== 'MATCH_MOTION' && shot.transition_out !== 'HARD_CUT' && !(shot.transition_out in TRANSITIONS)) {
       errors.push(`${shot.id}: transition_out ${shot.transition_out} không hợp lệ`);
     }
     if (shot.source_id && !sourceIds.has(shot.source_id)) errors.push(`${shot.id}: source_id ${shot.source_id} không có trong sources.json`);

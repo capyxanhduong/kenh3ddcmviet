@@ -16,7 +16,7 @@ Không kích hoạt cho shot 2.5D (dùng `remotion-25d-composer`) hay việc gh�
 ## File cần đọc trước
 
 - `research/ref_frames/master_bible/<scene_type>.png`: thước đo duy nhất. Cấm trích thêm frame từ `research/ref_videos/`.
-- `blender_kit/scene_types.py` và `CLAUDE.md` mục 10–12 (2 Tầng, Zero Primitive Hero, săn asset).
+- `blender_kit/scene_types.py` và `AGENTS.md` mục 2 và 4 (2 Tầng, Zero Primitive Hero, săn asset).
 0. `core/ERROR_PREVENTION_MATRIX.md`: bắt buộc đọc trước khi sinh hoặc sửa code.
 1. `core/BLENDER_EEVEE_SPEC.md`: cấu hình Eevee, ngân sách tài nguyên, micro-set, ba cấp mannequin, camera, look preset (`blender_kit/look.py`).
 2. `research/05_lighting_and_camera_notes.md`: chọn look preset theo nội dung.

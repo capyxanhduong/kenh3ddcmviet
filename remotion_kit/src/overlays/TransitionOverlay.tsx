@@ -1,5 +1,5 @@
 // Ba chuyển cảnh che khung đặt chồng lên điểm cắt. Thông số khóa: core/CAMERA_AND_TRANSITION_BIBLE.md mục 4.
-// MATCH_MOTION là cắt cứng 0 frame nên không có overlay.
+// MATCH_MOTION và HARD_CUT là cắt cứng 0 frame nên không có overlay.
 import React from 'react';
 import {AbsoluteFill, Audio, interpolate, Sequence, staticFile, useCurrentFrame} from 'remotion';
 import type {TransitionOut} from '../types';
@@ -10,7 +10,7 @@ type Spec = {
   sfx: {file: string; gainDb: number; skipFrames?: number}; // skipFrames: đoạn im lặng ở đầu file
 };
 
-export const TRANSITIONS: Record<Exclude<TransitionOut, 'MATCH_MOTION'>, Spec> = {
+export const TRANSITIONS: Record<Exclude<TransitionOut, 'MATCH_MOTION' | 'HARD_CUT'>, Spec> = {
   BLACK_BEAT: {frames: 12, lead: 6, sfx: {file: 'sfx_low_thud.mp3', gainDb: -6, skipFrames: 62}},
   FOG_WIPE: {frames: 14, lead: 7, sfx: {file: 'sfx_whoosh_soft.mp3', gainDb: -8}},
   FLASH_STING: {frames: 4, lead: 2, sfx: {file: 'sfx_projector_click.mp3', gainDb: -16}},
@@ -20,7 +20,7 @@ export const TRANSITIONS: Record<Exclude<TransitionOut, 'MATCH_MOTION'>, Spec> =
 const RED_STING = {file: 'sfx_whoosh_deep.mp3', gainDb: -12};
 
 export const transitionSfx = (kind: TransitionOut, variant?: 'red'): Spec['sfx'] | null => {
-  if (kind === 'MATCH_MOTION') return null;
+  if (kind === 'MATCH_MOTION' || kind === 'HARD_CUT') return null;
   return kind === 'FLASH_STING' && variant === 'red' ? RED_STING : TRANSITIONS[kind].sfx;
 };
 
@@ -68,7 +68,7 @@ export const TransitionOverlay: React.FC<{kind: TransitionOut; variant?: 'red'; 
   cutFrame,
   playSfx,
 }) => {
-  if (kind === 'MATCH_MOTION') return null;
+  if (kind === 'MATCH_MOTION' || kind === 'HARD_CUT') return null;
   const {frames, lead} = TRANSITIONS[kind];
   const sfx = transitionSfx(kind, variant);
   const from = Math.max(0, cutFrame - lead);

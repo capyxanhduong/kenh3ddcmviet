@@ -54,6 +54,7 @@ SFX_BY_TRANSITION_OUT = {
     "FOG_WIPE": ("sfx_whoosh_soft", 7, -8),
     "FLASH_STING": ("sfx_projector_click", 2, -16),
     "MATCH_MOTION": None,
+    "HARD_CUT": None,
 }
 RED_STING = ("sfx_whoosh_deep", 2, -12)
 
